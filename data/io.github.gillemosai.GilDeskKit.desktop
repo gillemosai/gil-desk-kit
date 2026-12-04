@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Gil Desk Kit
+GenericName=Painel de personalização
+Comment=Visual estilo Mac, dock 3D e capturas de tela com um clique
+Exec=gil-desk-kit
+Icon=io.github.gillemosai.GilDeskKit
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+Keywords=mac;dock;tema;captura;screenshot;print;atalho;restaurar;
+StartupNotify=true

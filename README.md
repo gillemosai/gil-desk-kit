@@ -1,0 +1,192 @@
+<div align="center">
+
+<img src="data/icons/io.github.gillemosai.GilDeskKit.svg" alt="Ícone do Gil Desk Kit" width="96">
+
+# Gil Desk Kit
+
+**Deixe seu Linux com cara de Mac (dock 3D, tema, cursor e botões à esquerda) e capturas de tela como no Windows. Cada função liga e desliga com um clique, e um botão devolve tudo ao original.**
+
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
+[![GNOME](https://img.shields.io/badge/GNOME-42%2B-4A86CF?logo=gnome&logoColor=white)](#-compatibilidade)
+[![Zorin OS](https://img.shields.io/badge/Zorin_OS-17%20%7C%2018-15A6F0?logo=zorinos&logoColor=white)](#-compatibilidade)
+[![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%2B-E95420?logo=ubuntu&logoColor=white)](#-compatibilidade)
+[![Fedora](https://img.shields.io/badge/Fedora-GNOME-51A2DA?logo=fedora&logoColor=white)](#-compatibilidade)
+[![Python](https://img.shields.io/badge/Python-3_·_GTK4-3776AB?logo=python&logoColor=white)](#-como-é-feito)
+[![Testes](https://github.com/gillemosai/gil-desk-kit/actions/workflows/testes.yml/badge.svg)](https://github.com/gillemosai/gil-desk-kit/actions/workflows/testes.yml)
+[![PRs bem-vindos](https://img.shields.io/badge/PRs-bem--vindos-brightgreen.svg)](#-criar-funções-novas)
+[![Stars](https://img.shields.io/github/stars/gillemosai/gil-desk-kit?style=social)](https://github.com/gillemosai/gil-desk-kit/stargazers)
+
+[Instalar](#-instalar) · [Funções](#-o-que-ele-faz) · [Capturas](#-capturas-de-tela) · [Restaurar](#-voltar-ao-original) · [Compatibilidade](#-compatibilidade) · [Criar funções](#-criar-funções-novas) · [English](#-english)
+
+© 2026 **Gil Lemos** · [gillemosai.com](https://gillemosai.com)
+
+<img src="docs/screenshot.png" alt="Janela do Gil Desk Kit com interruptores para tema, dock 3D e capturas de tela" width="720">
+
+</div>
+
+---
+
+## 🤔 O problema
+
+Quem vem do Windows ou do Mac para o Linux quase sempre quer duas coisas: um visual bonito e as ferramentas do dia a dia funcionando do jeito que já conhece. Só que, para chegar lá, você acaba juntando comandos de vários tutoriais. Um dia o **Print Screen para de funcionar**, uma barra fica por cima da outra, as janelas cobrem o dock e ninguém lembra mais o que foi mudado.
+
+O **Gil Desk Kit** junta tudo isso num app com **interruptores**. Cada função guarda o valor que existia antes de você ligá-la, então desligar devolve exatamente o que estava lá. E existe um botão de **padrão de fábrica** para voltar ao Zorin (ou Ubuntu, Fedora...) original.
+
+## ✨ O que ele faz
+
+| Seção | Função | O que muda |
+|---|---|---|
+| **Aparência** | Tema WhiteSur | Janelas e painel superior no estilo macOS (claro ou escuro) |
+| | Ícones WhiteSur | Pastas e apps no estilo macOS |
+| | Cursor McMojave | Ponteiro no estilo macOS |
+| | Botões à esquerda | Fechar, minimizar e maximizar no canto esquerdo |
+| **Dock** | Dock 3D (Cairo-Dock) | Dock em plano 3D, centralizado, abrindo com a sessão. Desliga Dash to Dock e barras do Zorin para não ficar duplicado |
+| | Janelas não cobrem o dock | Reserva o espaço do dock: janela maximizada para acima dele |
+| | Copiar favoritos | Leva para o dock os apps fixados no GNOME, sem duplicar |
+| **Capturas** | 3 tipos, 3 atalhos | Veja [Capturas de tela](#-capturas-de-tela) |
+| **Janelas** | Janelas no centro, Alt+Tab por janela, sem canto ativo, relógio com dia da semana, % da bateria | Ajustes de um clique |
+| **Produtividade** | Não perturbe, Luz noturna, Sem animações, Toque para clicar | Ajustes de um clique |
+| **Gravação** | Cursor grande, Destacar ponteiro com Ctrl, Texto maior | Ideal para quem grava tutoriais |
+
+**Perfis rápidos:** *Visual estilo Mac completo* (liga tudo de aparência, dock e capturas) e *Modo gravação de tutorial* (cursor grande + ponteiro destacado + sem notificações), com um botão para encerrar o modo gravação.
+
+## 📸 Capturas de tela
+
+| Atalho | O que acontece | Ferramenta |
+|---|---|---|
+| **Print** | Barra do GNOME com área, janela ou tela inteira. Salva sozinha em *Imagens/Capturas de tela* e copia | Nativa do GNOME |
+| **Ctrl+Shift+Print** | Janela clássica (área, janela ou tela) e depois **Salvar como**, para escolher pasta e nome | gnome-screenshot |
+| **Super+Shift+S** | Igual à Ferramenta de Captura do Windows: seleciona e já **desenha setas, escreve, numera passos, marca e borra** antes de copiar ou salvar | Flameshot |
+
+Se outro programa tinha "roubado" a tecla Print (acontece!), o kit tira a tecla dele, guarda e devolve quando você desligar a função. Os seus atalhos personalizados nunca são apagados.
+
+Quer outra tecla? Edite `~/.config/gil-desk-kit/config.json`:
+
+```json
+{ "capture-annotate": { "binding": "<Super><Shift>a" } }
+```
+
+## 🚀 Instalar
+
+```bash
+git clone https://github.com/gillemosai/gil-desk-kit.git
+cd gil-desk-kit
+./install.sh
+```
+
+O instalador:
+
+1. Detecta a distribuição (apt, dnf, pacman ou zypper) e instala as dependências.
+2. **Salva um ponto de restauração** antes de mexer em qualquer coisa.
+3. Baixa os temas WhiteSur e o cursor McMojave dos repositórios oficiais.
+4. Instala o app **Gil Desk Kit** no menu de aplicativos.
+5. Pergunta se você quer aplicar o visual completo agora.
+
+Opções úteis: `--claro` (tema claro), `--sem-dock`, `--sem-temas`, `--sem-capturas`, `--nao-aplicar`, `-y`. Veja todas com `./install.sh --ajuda`.
+
+> 💡 **Use a sessão X11 (Xorg).** O Cairo-Dock e o Flameshot funcionam muito melhor nela. Na tela de login, clique na engrenagem e escolha a opção com "Xorg". O Zorin OS já costuma usar X11.
+
+## 🖱️ Usar
+
+Abra **Gil Desk Kit** no menu de apps e use os interruptores. Também dá para usar pelo terminal:
+
+```bash
+gil-desk-kit list                     # o que está ligado
+gil-desk-kit on buttons-left dock-3d  # liga funções
+gil-desk-kit off dock-3d              # desliga
+gil-desk-kit profile visual-mac       # aplica um perfil
+gil-desk-kit doctor                   # informações do sistema
+```
+
+## ↩️ Voltar ao original
+
+São três níveis, no app (seção **Restaurar**) ou no terminal:
+
+| Comando | O que faz |
+|---|---|
+| `gil-desk-kit off-all` | Desliga todas as funções do kit. Cada uma devolve o valor que existia antes |
+| `gil-desk-kit restore` | Volta ao **ponto salvo na instalação** (tema, atalhos, extensões e dock) |
+| `gil-desk-kit factory-reset` | **Padrão de fábrica** da distribuição: o Zorin, Ubuntu ou Fedora original |
+
+Os pontos de restauração ficam em `~/.local/share/gil-desk-kit/snapshots/`. Para remover o app: `~/.local/share/gil-desk-kit/uninstall.sh` (pergunta como você quer deixar o sistema).
+
+## 🧩 Compatibilidade
+
+| Sistema | Situação |
+|---|---|
+| Zorin OS 17 / 18 (GNOME) | ✅ Feito e usado aqui |
+| Ubuntu 22.04+ / Pop!_OS 22.04 | ✅ Mesmas peças do Zorin |
+| Fedora Workstation | ✅ Pacotes via dnf |
+| Debian 12+ com GNOME | ✅ Pacotes via apt |
+| Arch / Manjaro com GNOME | ⚠️ Cairo-Dock vem do AUR (`yay -S cairo-dock cairo-dock-plug-ins`) |
+| openSUSE com GNOME | ⚠️ Testado só na lógica; pacotes via zypper |
+| KDE, XFCE, Cinnamon | ❌ Usam outro sistema de configuração |
+
+Funções que precisam de algo ausente aparecem desativadas no app, com o comando para instalar.
+
+## 🛠️ Criar funções novas
+
+O projeto foi feito para crescer. Cada função é um arquivo em `gildeskkit/features/`, e a tela se monta sozinha a partir delas. Uma função simples tem cerca de 10 linhas:
+
+```python
+@register
+class RelogioComSegundos(GSettingsFeature):
+    id = "clock-seconds"
+    title = "Segundos no relógio"
+    category = "Janelas e área de trabalho"
+
+    def targets(self):
+        return [(Key("org.gnome.desktop.interface", "clock-show-seconds"), "true")]
+```
+
+Também dá para colocar funções só suas em `~/.local/share/gil-desk-kit/plugins/`, sem mexer no código. Guia completo: **[docs/CRIAR-FUNCAO.md](docs/CRIAR-FUNCAO.md)**.
+
+## 🔧 Como é feito
+
+```
+gildeskkit/
+├── core/          backend GSettings/dconf, estado salvo, atalhos, Cairo-Dock, perfis, restauração
+├── features/      uma classe por função (carregadas automaticamente)
+├── ui/app.py      janela GTK4 + libadwaita, montada a partir das funções
+└── cli.py         linha de comando
+install.sh / uninstall.sh   instalação multi-distro
+tests/             testes com GSettings em memória (não mexem no seu sistema)
+```
+
+Rodar os testes: `python3 -m pytest -q`
+
+## 🙏 Créditos
+
+- [WhiteSur GTK theme](https://github.com/vinceliuice/WhiteSur-gtk-theme), [WhiteSur icon theme](https://github.com/vinceliuice/WhiteSur-icon-theme) e [McMojave cursors](https://github.com/vinceliuice/McMojave-cursors), de **vinceliuice**
+- [Cairo-Dock](https://github.com/Cairo-Dock/cairo-dock-core)
+- [Flameshot](https://github.com/flameshot-org/flameshot)
+
+Este projeto não tem relação com a Apple. "Mac" e "macOS" são marcas da Apple Inc., citadas só para descrever o estilo visual.
+
+## 🎁 Bônus: cursores personalizados
+
+Gostou de personalizar o Linux? Conheça também os **[temas de cursor do gillemosai](https://github.com/gillemosai/gillemosai-cursor-themes)**: Base (DeltaOrange), Galaxy, Hologram, Ninja e Pixel8, para Linux e Windows, com tamanhos grandes, ótimos para gravar tutoriais. Depois de instalar, faça o interruptor de cursor do kit usar o seu tema favorito pelo `config.json`:
+
+```json
+{ "cursor-mcmojave": { "name": "Gillemosai_Cursor_base" } }
+```
+
+## 🌎 English
+
+**Gil Desk Kit** gives GNOME-based Linux (Zorin OS, Ubuntu, Fedora, Debian) a macOS-like look (WhiteSur theme, McMojave cursor, left-side window buttons and a 3D Cairo-Dock that windows don't cover) plus three screenshot shortcuts: **Print** (native GNOME), **Ctrl+Shift+Print** (save-as dialog) and **Super+Shift+S** (annotate like the Windows Snipping Tool, via Flameshot). Every feature is a reversible toggle in a GTK4/libadwaita app, with three restore levels: turn everything off, restore the install snapshot, or reset to the distro's factory defaults. Install with `./install.sh`. New features are small Python classes; see [docs/CRIAR-FUNCAO.md](docs/CRIAR-FUNCAO.md).
+
+---
+
+<div align="center">
+
+### Feito por Gil Lemos
+
+Eu traduzo tecnologia e inteligência artificial em soluções práticas: automações, apps e ferramentas para quem quer usar tecnologia sem complicação.
+
+**Conheça meus outros projetos ou fale comigo sobre o seu:**
+
+[![gillemosai.com](https://img.shields.io/badge/🌐_gillemosai.com-Conheça_meus_projetos-6C3BFF?style=for-the-badge)](https://gillemosai.com)
+
+Se este projeto te ajudou, deixe uma ⭐: isso ajuda outras pessoas a encontrá-lo.
+
+</div>

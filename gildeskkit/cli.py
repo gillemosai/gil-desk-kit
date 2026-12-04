@@ -1,0 +1,213 @@
+"""Linha de comando do Gil Desk Kit.
+
+    gil-desk-kit                 abre o app
+    gil-desk-kit list            lista as funções e se estão ligadas
+    gil-desk-kit on  ID [ID...]  liga funções
+    gil-desk-kit off ID [ID...]  desliga funções
+    gil-desk-kit run ID          executa uma ação (ex.: dock-favorites)
+    gil-desk-kit profile ID      aplica um perfil (visual-mac, gravacao, ...)
+    gil-desk-kit off-all         desliga todas as funções do kit
+    gil-desk-kit snapshot        salva um ponto de restauração
+    gil-desk-kit restore [ARQ]   volta ao ponto salvo (padrão: o da instalação)
+    gil-desk-kit factory-reset   volta ao padrão de fábrica da distribuição
+    gil-desk-kit doctor          mostra informações do sistema
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from gildeskkit import APP_NAME, VERSION
+
+
+def _ctx_and_features():
+    from gildeskkit.core.feature import Context
+    from gildeskkit.core.registry import load_features
+
+    ctx = Context()
+    return ctx, load_features(ctx)
+
+
+def cmd_list(_args) -> int:
+    _ctx, feats = _ctx_and_features()
+    cat = None
+    for f in feats:
+        if f.category != cat:
+            cat = f.category
+            print(f"\n== {cat} ==")
+        ok, why = f.availability()
+        if f.kind == "action":
+            mark = "[ação]"
+        elif not ok:
+            mark = "[ -- ]"
+        else:
+            mark = "[ ON ]" if f.is_enabled() else "[ off]"
+        line = f"  {mark} {f.id:<22} {f.title}"
+        if not ok:
+            line += f"\n           ↳ {why}"
+        print(line)
+    from gildeskkit.core.registry import plugin_errors
+    for err in plugin_errors:
+        print(f"\n[plugin com erro] {err}")
+    return 0
+
+
+def _toggle(ids: list[str], on: bool) -> int:
+    from gildeskkit.core.registry import by_id
+
+    _ctx, feats = _ctx_and_features()
+    table = by_id(feats)
+    rc = 0
+    for fid in ids:
+        f = table.get(fid)
+        if not f:
+            print(f"Função desconhecida: {fid} (veja: gil-desk-kit list)")
+            rc = 1
+            continue
+        ok, why = f.availability()
+        if not ok:
+            print(f"✗ {f.title}: {why}")
+            rc = 1
+            continue
+        try:
+            if on:
+                f.enable() if not f.is_enabled() else None
+            else:
+                f.disable() if f.is_enabled() else None
+            print(f"✓ {f.title}: {'ligada' if on else 'desligada'}")
+        except Exception as exc:
+            print(f"✗ {f.title}: {exc}")
+            rc = 1
+    return rc
+
+
+def cmd_run(args) -> int:
+    from gildeskkit.core.registry import by_id
+
+    _ctx, feats = _ctx_and_features()
+    f = by_id(feats).get(args.id)
+    if not f or f.kind != "action":
+        print(f"Ação desconhecida: {args.id}")
+        return 1
+    ok, why = f.availability()
+    if not ok:
+        print(f"✗ {why}")
+        return 1
+    print(f.run())
+    return 0
+
+
+def cmd_profile(args) -> int:
+    from gildeskkit.core.profiles import PROFILES, apply_profile
+    from gildeskkit.core.registry import by_id
+
+    _ctx, feats = _ctx_and_features()
+    p = PROFILES.get(args.id)
+    if not p:
+        print("Perfis: " + ", ".join(PROFILES))
+        return 1
+    notes = apply_profile(p, by_id(feats))
+    print(f"✓ Perfil aplicado: {p.title}")
+    for n in notes:
+        print(f"  ! {n}")
+    return 0
+
+
+def cmd_off_all(_args) -> int:
+    from gildeskkit.core.restore import turn_off_all
+
+    _ctx, feats = _ctx_and_features()
+    for n in turn_off_all(feats):
+        print(f"  ! {n}")
+    print("✓ Todas as funções do kit foram desligadas.")
+    return 0
+
+
+def cmd_snapshot(args) -> int:
+    from gildeskkit.core.restore import take_snapshot
+
+    ctx, _ = _ctx_and_features()
+    print(f"✓ Ponto salvo: {take_snapshot(ctx, args.label)}")
+    return 0
+
+
+def cmd_restore(args) -> int:
+    from gildeskkit.core.restore import install_snapshot, restore_snapshot
+
+    ctx, _ = _ctx_and_features()
+    snap = Path(args.file) if args.file else install_snapshot()
+    if not snap or not snap.exists():
+        print("Nenhum ponto salvo encontrado.")
+        return 1
+    restore_snapshot(ctx, snap)
+    print(f"✓ Restaurado: {snap.name}")
+    return 0
+
+
+def cmd_factory(args) -> int:
+    from gildeskkit.core.restore import factory_reset
+
+    if not args.yes:
+        resp = input("Voltar ao padrão de fábrica da distribuição? Isso desliga o kit e "
+                     "reseta tema, atalhos e extensões. [s/N] ")
+        if resp.strip().lower() not in ("s", "sim", "y", "yes"):
+            print("Cancelado.")
+            return 1
+    ctx, feats = _ctx_and_features()
+    for n in factory_reset(ctx, feats):
+        print(f"  ! {n}")
+    print("✓ Padrão de fábrica restaurado. Se algo do painel não voltar, saia e entre na sessão.")
+    return 0
+
+
+def cmd_doctor(_args) -> int:
+    from gildeskkit.core import system
+
+    d = system.distro()
+    print(f"{APP_NAME} {VERSION}")
+    print(f"Distribuição : {d.get('PRETTY_NAME', '?')}")
+    print(f"GNOME Shell  : {system.gnome_shell_version() or 'não encontrado'}")
+    print(f"Sessão       : {system.session_type()}  ({system.desktop() or '?'})")
+    print(f"Gerenciador  : {system.package_manager() or '?'}")
+    for cmd in ("dconf", "cairo-dock", "gnome-screenshot", "flameshot", "git"):
+        print(f"  {cmd:<17}: {'ok' if system.has_command(cmd) else 'não instalado'}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="gil-desk-kit", description=f"{APP_NAME} {VERSION}")
+    parser.add_argument("--version", action="version", version=VERSION)
+    sub = parser.add_subparsers(dest="cmd")
+    sub.add_parser("gui", help="abre o app (padrão)")
+    sub.add_parser("list", help="lista funções").set_defaults(fn=cmd_list)
+    p = sub.add_parser("on", help="liga funções")
+    p.add_argument("ids", nargs="+")
+    p.set_defaults(fn=lambda a: _toggle(a.ids, True))
+    p = sub.add_parser("off", help="desliga funções")
+    p.add_argument("ids", nargs="+")
+    p.set_defaults(fn=lambda a: _toggle(a.ids, False))
+    p = sub.add_parser("run", help="executa uma ação")
+    p.add_argument("id")
+    p.set_defaults(fn=cmd_run)
+    p = sub.add_parser("profile", help="aplica um perfil")
+    p.add_argument("id")
+    p.set_defaults(fn=cmd_profile)
+    sub.add_parser("off-all", help="desliga todas as funções").set_defaults(fn=cmd_off_all)
+    p = sub.add_parser("snapshot", help="salva ponto de restauração")
+    p.add_argument("--label", default="manual")
+    p.set_defaults(fn=cmd_snapshot)
+    p = sub.add_parser("restore", help="volta a um ponto salvo")
+    p.add_argument("file", nargs="?")
+    p.set_defaults(fn=cmd_restore)
+    p = sub.add_parser("factory-reset", help="padrão de fábrica da distribuição")
+    p.add_argument("--yes", action="store_true")
+    p.set_defaults(fn=cmd_factory)
+    sub.add_parser("doctor", help="informações do sistema").set_defaults(fn=cmd_doctor)
+
+    args = parser.parse_args(argv)
+    if getattr(args, "fn", None):
+        return args.fn(args)
+    from gildeskkit.ui.app import run_app
+
+    return run_app(sys.argv[:1])

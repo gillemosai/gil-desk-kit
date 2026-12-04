@@ -1,0 +1,21 @@
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependências
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 \
+            gsettings-desktop-schemas gnome-settings-daemon-common gnome-shell-common \
+            mutter-common python3-pytest shellcheck
+      - name: Testes do núcleo
+        run: /usr/bin/python3 -m pytest -q
+      - name: Shellcheck
+        run: shellcheck install.sh uninstall.sh
