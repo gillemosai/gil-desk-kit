@@ -10,34 +10,15 @@ devolvida quando a função é desligada.
 from __future__ import annotations
 
 from gildeskkit.core.backend import Key
-from gildeskkit.core.feature import Feature, register
+from gildeskkit.core.feature import register
+from gildeskkit.core.shortcuts import CustomShortcutFeature, ShortcutFeature
 
 SHELL_KB = "org.gnome.shell.keybindings"
 
 
-class _ShortcutFeature(Feature):
-    category = "Capturas de tela"
-    default_binding = ""
-
-    def binding(self) -> str:
-        return self.option("binding", self.default_binding)
-
-    def _free_key(self, binding: str, ignore_slug: str | None = None) -> None:
-        """Tira a tecla de atalhos personalizados que a usam (guardando para depois)."""
-        for c in self.ctx.keys.conflicts(binding, ignore_slug):
-            self.remember(f"freed:{c.path}", c.binding)
-            self.ctx.keys.set_binding(c.path, "")
-
-    def _give_back_keys(self) -> None:
-        for name, binding in self.ctx.state.items(self.id).items():
-            if name.startswith("freed:"):
-                path = name[len("freed:"):]
-                if path in [c.path for c in self.ctx.keys.list()]:
-                    self.ctx.keys.set_binding(path, binding)
-
-
 @register
-class CaptureNative(_ShortcutFeature):
+class CaptureNative(ShortcutFeature):
+    category = "Capturas de tela"
     id = "capture-native"
     title = "Print: captura rápida do GNOME"
     subtitle = "Área, janela ou tela inteira. Salva sozinha em Imagens/Capturas de tela e copia"
@@ -64,36 +45,9 @@ class CaptureNative(_ShortcutFeature):
         self.forget()
 
 
-class _CustomShortcut(_ShortcutFeature):
-    slug = ""
-    command = ""
-    shortcut_name = ""
-
-    def check(self):
-        if not self.ctx.keys.available():
-            return False, "Atalhos personalizados do GNOME não disponíveis."
-        return True, ""
-
-    def cmd(self) -> str:
-        return self.option("command", self.command)
-
-    def is_enabled(self) -> bool:
-        kb = self.ctx.keys.get(self.slug)
-        return bool(kb and kb.binding and kb.command == self.cmd())
-
-    def enable(self) -> None:
-        self._free_key(self.binding(), ignore_slug=self.slug)
-        self.ctx.keys.add(self.slug, self.shortcut_name, self.cmd(), self.binding())
-
-    def disable(self) -> None:
-        if self.ctx.keys.exists(self.slug):
-            self.ctx.keys.remove(self.slug)
-        self._give_back_keys()
-        self.forget()
-
-
 @register
-class CaptureSaveAs(_CustomShortcut):
+class CaptureSaveAs(CustomShortcutFeature):
+    category = "Capturas de tela"
     id = "capture-saveas"
     title = "Ctrl+Shift+Print: capturar e escolher onde salvar"
     subtitle = "Janela clássica (área, janela ou tela) e depois “Salvar como”"
@@ -107,7 +61,8 @@ class CaptureSaveAs(_CustomShortcut):
 
 
 @register
-class CaptureAnnotate(_CustomShortcut):
+class CaptureAnnotate(CustomShortcutFeature):
+    category = "Capturas de tela"
     id = "capture-annotate"
     title = "Super+Shift+S: capturar e desenhar/escrever"
     subtitle = "Estilo Ferramenta de Captura do Windows: setas, texto, marca-texto, numeração e borrão"

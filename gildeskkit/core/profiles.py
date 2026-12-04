@@ -31,9 +31,9 @@ def register_profile(p: Profile) -> Profile:
 register_profile(Profile(
     id="visual-mac",
     title="Visual estilo Mac completo",
-    subtitle="Tema, ícones, cursor, botões à esquerda, dock 3D e as 3 capturas",
+    subtitle="Tema, ícones, cursor, botões à esquerda, dock 3D (com Super+Shift+D) e as 3 capturas",
     turn_on=["theme-whitesur", "icons-whitesur", "cursor-mcmojave", "buttons-left",
-             "dock-3d", "dock-reserve-space",
+             "dock-3d", "dock-reserve-space", "dock-toggle",
              "capture-native", "capture-saveas", "capture-annotate", "clock-weekday"],
     icon="computer-symbolic",
 ))

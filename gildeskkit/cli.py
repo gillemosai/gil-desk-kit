@@ -10,6 +10,7 @@
     gil-desk-kit snapshot        salva um ponto de restauração
     gil-desk-kit restore [ARQ]   volta ao ponto salvo (padrão: o da instalação)
     gil-desk-kit factory-reset   volta ao padrão de fábrica da distribuição
+    gil-desk-kit dock-toggle     alterna o dock fixo / tela cheia (--fixo, --oculto, --info)
     gil-desk-kit doctor          mostra informações do sistema
 """
 from __future__ import annotations
@@ -170,7 +171,7 @@ def cmd_doctor(_args) -> int:
     print(f"GNOME Shell  : {system.gnome_shell_version() or 'não encontrado'}")
     print(f"Sessão       : {system.session_type()}  ({system.desktop() or '?'})")
     print(f"Gerenciador  : {system.package_manager() or '?'}")
-    for cmd in ("dconf", "cairo-dock", "gnome-screenshot", "flameshot", "git"):
+    for cmd in ("dconf", "cairo-dock", "gnome-screenshot", "flameshot", "wmctrl", "xprop", "git"):
         print(f"  {cmd:<17}: {'ok' if system.has_command(cmd) else 'não instalado'}")
     return 0
 
@@ -204,7 +205,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--yes", action="store_true")
     p.set_defaults(fn=cmd_factory)
     sub.add_parser("doctor", help="informações do sistema").set_defaults(fn=cmd_doctor)
+    p = sub.add_parser("dock-toggle", help="alterna o dock fixo / tela cheia")
+    p.add_argument("opcoes", nargs="*", help="--fixo, --oculto, --ajustar ou --info")
+    p.set_defaults(fn=lambda a: __import__("gildeskkit.core.docktoggle", fromlist=["main"]).main(a.opcoes))
 
+    raw = sys.argv[1:] if argv is None else argv
+    if raw and raw[0] == "dock-toggle":  # repassa --fixo/--oculto direto ao alternador
+        from gildeskkit.core import docktoggle
+        return docktoggle.main(raw[1:])
     args = parser.parse_args(argv)
     if getattr(args, "fn", None):
         return args.fn(args)

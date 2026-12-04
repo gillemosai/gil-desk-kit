@@ -92,25 +92,25 @@ case "$PM" in
     apt)
         BASE=(python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 dconf-cli git)
         THEME=(sassc libglib2.0-dev-bin libxml2-utils)
-        DOCK=(cairo-dock cairo-dock-plug-ins)
+        DOCK=(cairo-dock cairo-dock-plug-ins wmctrl x11-utils)
         CAPTURE=(gnome-screenshot flameshot)
         EXT=(gnome-shell-extensions) ;;
     dnf)
         BASE=(python3-gobject gtk4 libadwaita dconf git)
         THEME=(sassc glib2-devel libxml2)
-        DOCK=(cairo-dock cairo-dock-plug-ins)
+        DOCK=(cairo-dock cairo-dock-plug-ins wmctrl xprop xwininfo)
         CAPTURE=(gnome-screenshot flameshot)
         EXT=(gnome-shell-extension-user-theme) ;;
     pacman)
         BASE=(python-gobject gtk4 libadwaita dconf git)
         THEME=(sassc glib2 libxml2)
-        DOCK=()  # no Arch o Cairo-Dock fica no AUR
+        DOCK=(wmctrl xorg-xprop xorg-xwininfo)  # o Cairo-Dock fica no AUR
         CAPTURE=(gnome-screenshot flameshot)
         EXT=(gnome-shell-extensions) ;;
     zypper)
         BASE=(python3-gobject typelib-1_0-Gtk-4_0 typelib-1_0-Adw-1 dconf git)
         THEME=(sassc glib2-tools libxml2-tools)
-        DOCK=(cairo-dock)
+        DOCK=(cairo-dock wmctrl xprop xwininfo)
         CAPTURE=(gnome-screenshot flameshot)
         EXT=(gnome-shell-extension-user-theme) ;;
 esac
@@ -246,6 +246,7 @@ ok "Pronto!"
 cat <<EOF
     • Abra o app 'Gil Desk Kit' para ligar/desligar cada função.
     • Atalhos de captura:  Print | Ctrl+Shift+Print (Salvar como) | Super+Shift+S (desenhar)
+    • Dock: Super+Shift+D alterna entre fixo (janelas acima dele) e tela cheia
     • Arrependeu? No app, seção 'Restaurar', ou no terminal:
         gil-desk-kit off-all          (desliga tudo do kit)
         gil-desk-kit restore          (volta ao ponto da instalação)

@@ -1,8 +1,13 @@
 """Dock 3D (Cairo-Dock), espaço reservado para janelas e favoritos."""
 from __future__ import annotations
 
+import shlex
+import sys
+
 from gildeskkit.core import cairodock as cd
+from gildeskkit.core import docktoggle
 from gildeskkit.core.feature import Action, Feature, register
+from gildeskkit.core.shortcuts import CustomShortcutFeature
 
 # Docks/barras que brigariam com o Cairo-Dock
 COMPETING_DOCKS = [
@@ -128,6 +133,36 @@ class DockReserveSpace(_CairoFeature):
     def disable(self) -> None:
         self._restore_conf()
         self.forget()
+
+
+@register
+class DockToggleShortcut(CustomShortcutFeature):
+    """Super+Shift+D: dock fixo (janelas acima dele) <-> dock oculto (tela cheia).
+
+    Depois de trocar, reajusta as janelas abertas só no monitor onde o dock está.
+    """
+
+    id = "dock-toggle"
+    title = "Super+Shift+D: alternar dock fixo / tela cheia"
+    subtitle = ("Fixo: janelas param acima do dock. Tela cheia: o dock some e aparece ao encostar "
+                "o mouse embaixo. Reajusta as janelas abertas, com 1 ou mais monitores")
+    category = "Dock"
+    icon = "view-fullscreen-symbolic"
+    order = 25
+    default_binding = "<Super><Shift>d"
+    slug = "dock-toggle"
+    shortcut_name = "Alternar dock fixo / tela cheia (Gil Desk Kit)"
+    requires_commands = (("cairo-dock", "cairo-dock"), ("wmctrl", "wmctrl"),
+                         ("xprop", "x11-utils"), ("xwininfo", "x11-utils"))
+    best_session = "x11"
+
+    def cmd(self) -> str:
+        # o próprio módulo roda sozinho, então o atalho não depende do PATH
+        default = f"{shlex.quote(sys.executable)} {shlex.quote(docktoggle.__file__)}"
+        return self.option("command", default)
+
+    def command_matches(self, current: str) -> bool:
+        return "docktoggle" in current or "dock-toggle" in current
 
 
 @register

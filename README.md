@@ -16,7 +16,7 @@
 [![PRs bem-vindos](https://img.shields.io/badge/PRs-bem--vindos-brightgreen.svg)](#-criar-funções-novas)
 [![Stars](https://img.shields.io/github/stars/gillemosai/gil-desk-kit?style=social)](https://github.com/gillemosai/gil-desk-kit/stargazers)
 
-[Instalar](#-instalar) · [Funções](#-o-que-ele-faz) · [Capturas](#-capturas-de-tela) · [Restaurar](#-voltar-ao-original) · [Compatibilidade](#-compatibilidade) · [Criar funções](#-criar-funções-novas) · [English](#-english)
+[Instalar](#-instalar) · [Funções](#-o-que-ele-faz) · [Capturas](#-capturas-de-tela) · [Dock](#-dock-fixo-ou-tela-cheia) · [Restaurar](#-voltar-ao-original) · [Compatibilidade](#-compatibilidade) · [Criar funções](#-criar-funções-novas) · [English](#-english)
 
 © 2026 **Gil Lemos** · [gillemosai.com](https://gillemosai.com)
 
@@ -42,13 +42,14 @@ O **Gil Desk Kit** junta tudo isso num app com **interruptores**. Cada função 
 | | Botões à esquerda | Fechar, minimizar e maximizar no canto esquerdo |
 | **Dock** | Dock 3D (Cairo-Dock) | Dock em plano 3D, centralizado, abrindo com a sessão. Desliga Dash to Dock e barras do Zorin para não ficar duplicado |
 | | Janelas não cobrem o dock | Reserva o espaço do dock: janela maximizada para acima dele |
+| | **Super+Shift+D**: dock fixo ↔ tela cheia | Alterna entre o dock fixo (janelas acima dele) e o dock oculto (janelas em tela cheia; encoste o mouse embaixo para ver o dock). Reajusta as janelas abertas, **com 1 ou mais monitores** |
 | | Copiar favoritos | Leva para o dock os apps fixados no GNOME, sem duplicar |
 | **Capturas** | 3 tipos, 3 atalhos | Veja [Capturas de tela](#-capturas-de-tela) |
 | **Janelas** | Janelas no centro, Alt+Tab por janela, sem canto ativo, relógio com dia da semana, % da bateria | Ajustes de um clique |
 | **Produtividade** | Não perturbe, Luz noturna, Sem animações, Toque para clicar | Ajustes de um clique |
 | **Gravação** | Cursor grande, Destacar ponteiro com Ctrl, Texto maior | Ideal para quem grava tutoriais |
 
-**Perfis rápidos:** *Visual estilo Mac completo* (liga tudo de aparência, dock e capturas) e *Modo gravação de tutorial* (cursor grande + ponteiro destacado + sem notificações), com um botão para encerrar o modo gravação.
+**Perfis rápidos:** *Visual estilo Mac completo* (liga tudo de aparência, dock com Super+Shift+D e capturas) e *Modo gravação de tutorial* (cursor grande + ponteiro destacado + sem notificações), com um botão para encerrar o modo gravação.
 
 ## 📸 Capturas de tela
 
@@ -65,6 +66,21 @@ Quer outra tecla? Edite `~/.config/gil-desk-kit/config.json`:
 ```json
 { "capture-annotate": { "binding": "<Super><Shift>a" } }
 ```
+
+## 🔲 Dock fixo ou tela cheia
+
+| Modo | Dock | Janelas |
+|---|---|---|
+| **Fixo** | Sempre visível embaixo | Param acima do dock, nunca encostam nele |
+| **Tela cheia** | Escondido; aparece ao encostar o mouse na borda de baixo | Ocupam a tela inteira |
+
+Ao trocar de modo, o kit lê da própria janela do dock **quanto espaço ele reserva e em qual monitor** (`_NET_WM_STRUT_PARTIAL`). Assim:
+
+- janelas maximizadas no monitor do dock são remaximizadas no espaço novo;
+- janelas comuns que invadiriam o dock são encurtadas até a borda dele;
+- janelas no outro monitor, minimizadas ou que não encostam no dock não mudam.
+
+Também funciona pelo terminal: `gil-desk-kit dock-toggle` (alterna), `--fixo`, `--oculto` ou `--info` (mostra monitores e a área reservada, útil para diagnóstico). Precisa de sessão X11 e dos pacotes `wmctrl` e `x11-utils`, que o instalador já coloca.
 
 ## 🚀 Instalar
 
@@ -95,6 +111,7 @@ gil-desk-kit list                     # o que está ligado
 gil-desk-kit on buttons-left dock-3d  # liga funções
 gil-desk-kit off dock-3d              # desliga
 gil-desk-kit profile visual-mac       # aplica um perfil
+gil-desk-kit dock-toggle              # dock fixo <-> tela cheia
 gil-desk-kit doctor                   # informações do sistema
 ```
 
@@ -173,7 +190,7 @@ Gostou de personalizar o Linux? Conheça também os **[temas de cursor do gillem
 
 ## 🌎 English
 
-**Gil Desk Kit** gives GNOME-based Linux (Zorin OS, Ubuntu, Fedora, Debian) a macOS-like look (WhiteSur theme, McMojave cursor, left-side window buttons and a 3D Cairo-Dock that windows don't cover) plus three screenshot shortcuts: **Print** (native GNOME), **Ctrl+Shift+Print** (save-as dialog) and **Super+Shift+S** (annotate like the Windows Snipping Tool, via Flameshot). Every feature is a reversible toggle in a GTK4/libadwaita app, with three restore levels: turn everything off, restore the install snapshot, or reset to the distro's factory defaults. Install with `./install.sh`. New features are small Python classes; see [docs/CRIAR-FUNCAO.md](docs/CRIAR-FUNCAO.md).
+**Gil Desk Kit** gives GNOME-based Linux (Zorin OS, Ubuntu, Fedora, Debian) a macOS-like look (WhiteSur theme, McMojave cursor, left-side window buttons and a 3D Cairo-Dock that windows don't cover) a **Super+Shift+D** toggle between a fixed dock and full-screen windows that re-fits open windows on one or more monitors, plus three screenshot shortcuts: **Print** (native GNOME), **Ctrl+Shift+Print** (save-as dialog) and **Super+Shift+S** (annotate like the Windows Snipping Tool, via Flameshot). Every feature is a reversible toggle in a GTK4/libadwaita app, with three restore levels: turn everything off, restore the install snapshot, or reset to the distro's factory defaults. Install with `./install.sh`. New features are small Python classes; see [docs/CRIAR-FUNCAO.md](docs/CRIAR-FUNCAO.md).
 
 ---
 

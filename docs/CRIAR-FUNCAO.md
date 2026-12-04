@@ -96,7 +96,25 @@ class LimparCapturas(Action):
 
 ## 4. Atalho de teclado
 
-Use `self.ctx.keys` (veja `features/capture.py`). Os atalhos do kit ficam com o
+Herde de `CustomShortcutFeature` (`gildeskkit/core/shortcuts.py`) e informe a tecla e o comando:
+
+```python
+from gildeskkit.core.feature import register
+from gildeskkit.core.shortcuts import CustomShortcutFeature
+
+
+@register
+class AbrirTerminal(CustomShortcutFeature):
+    id = "terminal-shortcut"
+    title = "Super+Enter: abrir o terminal"
+    category = "Produtividade"
+    slug = "terminal"                       # vira gildeskkit-terminal no dconf
+    shortcut_name = "Abrir terminal (Gil Desk Kit)"
+    default_binding = "<Super>Return"
+    command = "gnome-terminal"
+```
+
+Exemplos prontos: `features/capture.py` e o `dock-toggle` em `features/dock.py`. Os atalhos do kit ficam com o
 prefixo `gildeskkit-` e nunca apagam atalhos do usuário: se a tecla já estiver
 em uso, ela é guardada e devolvida ao desligar.
 
