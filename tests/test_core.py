@@ -233,3 +233,128 @@ def test_cursor_size_slider_respects_limits_and_user_value(ctx):
     assert f.get_value() == f.maximum
     f.reset_value()
     assert f.get_value() == 32  # devolve o valor original do usuário
+
+
+# ---------------- organizador de janelas (zonas) ----------------
+import json  # noqa: E402
+
+import pytest  # noqa: E402
+
+from gildeskkit.core import tiling as tl  # noqa: E402
+
+needs_tiling = pytest.mark.skipif(
+    not __import__("gildeskkit.core.backend", fromlist=["Backend"]).Backend().schema_exists(tl.SCHEMA),
+    reason="extensão Tiling Shell não instalada")
+
+
+def test_layout_groups_match_tiling_shell_example():
+    """Os grupos calculados batem com os do layout de 4 cantos que a própria extensão traz."""
+    tl_, tr, bl, br = (t["groups"] for t in tl.grid(2, 2, "Q")["tiles"])
+    assert all(1 in g for g in (tl_, tr, bl, br))  # todas dividem a borda do meio
+    assert set(tl_) & set(bl) - {1} and set(tr) & set(br) - {1}  # cima e baixo de cada lado juntos
+    assert not (set(tl_) & set(tr)) - {1}
+
+
+def test_presets_cover_screen_without_overlap():
+    for p in tl.presets():
+        area = sum(t["width"] * t["height"] for t in p["tiles"])
+        assert abs(area - 1) < 0.01, p["id"]
+        for t in p["tiles"]:
+            assert t["groups"], p["id"] if len(p["tiles"]) > 1 else "ok"
+
+
+def test_parse_spec_rows_and_heights():
+    lay = tl.parse_spec("Meu", "30,70/100")
+    assert [(t["x"], t["y"], t["width"], t["height"]) for t in lay["tiles"]] == [
+        (0, 0, 0.3, 0.5), (0.3, 0, 0.7, 0.5), (0, 0.5, 1, 0.5)]
+    alt = tl.parse_spec("Alturas", "40:50,50/60:100")
+    assert alt["tiles"][0]["height"] == 0.4 and alt["tiles"][2]["height"] == 0.6
+
+
+@pytest.mark.parametrize("spec", ["", "abc", "0,100", "70:100/70:100"])
+def test_parse_spec_rejects_bad_input(spec):
+    with pytest.raises(ValueError):
+        tl.parse_spec("X", spec)
+
+
+def test_merge_layouts_never_touches_user_layouts():
+    meu = {"id": "Colunas", "tiles": [{"x": 0, "y": 0, "width": 1, "height": 1, "groups": []}]}
+    merged, changed = tl.merge_layouts([meu], tl.presets())
+    assert changed and merged[0] is meu  # o do usuário com o mesmo nome fica como estava
+    assert len([l for l in merged if l["id"] == "Colunas"]) == 1
+
+
+def test_selected_matrix_covers_monitors_and_workspaces():
+    m = tl.selected_matrix("Foco", [["A"]], monitors=2, workspaces=4)
+    assert m == [["Foco"] * 4, ["Foco"] * 4]
+
+
+@needs_tiling
+def test_zones_choice_sets_every_monitor(ctx, monkeypatch):
+    import gildeskkit.features.tiling as ft
+    monkeypatch.setattr(ft, "monitor_count", lambda: 2)
+    f = feats(ctx)["window-zones-layout"]
+    assert "Grade" in [v for v, _ in f.options()]
+    f.set_choice("Grade")
+    assert f.get_choice() == "Grade"
+    sel = [list(m) for m in ctx.backend.settings(tl.SCHEMA).get_value("selected-layouts").unpack()]
+    assert len(sel) == 2 and all(set(m) == {"Grade"} for m in sel)
+    with pytest.raises(ValueError):
+        f.set_choice("Não existe")
+
+
+@needs_tiling
+def test_zones_create_custom_layout_is_saved_and_listed(ctx):
+    f = feats(ctx)["window-zones-editor"]
+    assert "salvo" in f.create("Meu vídeo", "25,50,25/100")
+    ids = [v for v, _ in feats(ctx)["window-zones-layout"].options()]
+    assert "Meu vídeo" in ids
+    saved = json.loads(ctx.backend.settings(tl.SCHEMA).get_string("layouts-json"))
+    assert [l["id"] for l in saved].count("Meu vídeo") == 1
+    with pytest.raises(ValueError):
+        f.create("Meu vídeo", "50,50")  # nome repetido não sobrescreve
+
+
+@needs_tiling
+def test_zones_gaps_and_key_restore(ctx):
+    gaps = feats(ctx)["window-zones-gaps"]
+    gaps.set_value(10)
+    assert gaps.get_value() == 10 and ctx.backend.settings(tl.SCHEMA).get_uint("outer-gaps") == 10
+    gaps.reset_value()
+    assert gaps.get_value() == 4
+    key = feats(ctx)["window-zones-key"]
+    assert key.get_choice() == "0"
+    key.set_choice("2")
+    assert key.get_choice() == "2"
+    key.reset_value()
+    assert key.get_choice() == "0"
+
+
+@needs_tiling
+def test_window_zones_toggle_with_master_switch_off(ctx, monkeypatch):
+    """Com a chave geral das extensões desligada, o kit não acorda as outras extensões."""
+    import gildeskkit.features.tiling as ft
+    monkeypatch.setattr(ft, "monitor_count", lambda: 1)
+    ext = ctx.extensions
+    ctx.backend.set_strv("org.gnome.shell", "enabled-extensions", ["zorin-menu@zorinos.com", "user-theme@x"])
+    ctx.backend.settings("org.gnome.shell").set_boolean("disable-user-extensions", True)
+    monkeypatch.setattr(type(ext), "active", lambda self: ["user-theme@x"])
+    f = feats(ctx)["window-zones"]
+    assert not f.is_enabled()
+    f.enable()
+    assert f.is_enabled() and ext.user_extensions_on()
+    assert set(ext.enabled()) == {"user-theme@x", tl.UUID}  # zorin-menu não voltou
+    s = ctx.backend.settings(tl.SCHEMA)
+    assert s.get_boolean("show-indicator")
+    f.disable()
+    assert not f.is_enabled() and "user-theme@x" in ext.enabled()
+    assert not s.get_boolean("show-indicator")  # voltou ao padrão
+    assert "Colunas" in s.get_string("layouts-json")  # layouts continuam guardados
+
+
+def test_cli_set_accepts_text_for_lists(ctx, monkeypatch, capsys):
+    import gildeskkit.cli as cli
+    fs = load_features(ctx)
+    monkeypatch.setattr(cli, "_ctx_and_features", lambda: (ctx, fs))
+    assert cli.main(["set", "cursor-size", "abc"]) == 1
+    assert "número" in capsys.readouterr().out

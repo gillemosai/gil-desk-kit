@@ -4,6 +4,8 @@
     gil-desk-kit list            lista as funções e se estão ligadas
     gil-desk-kit on  ID [ID...]  liga funções
     gil-desk-kit off ID [ID...]  desliga funções
+    gil-desk-kit set ID VALOR    ajusta uma barra ou lista (ex.: set cursor-size 48)
+    gil-desk-kit zones list      layouts do organizador de janelas (add, use, editor)
     gil-desk-kit run ID          executa uma ação (ex.: dock-favorites)
     gil-desk-kit profile ID      aplica um perfil (visual-mac, gravacao, ...)
     gil-desk-kit off-all         desliga todas as funções do kit
@@ -42,6 +44,8 @@ def cmd_list(_args) -> int:
             mark = "[ação]"
         elif f.kind == "slider" and ok:
             mark = f"[{f.get_value():>4}]"
+        elif f.kind == "choice" and ok:
+            mark = "[lista]"
         elif not ok:
             mark = "[ -- ]"
         else:
@@ -73,8 +77,8 @@ def _toggle(ids: list[str], on: bool) -> int:
             print(f"✗ {f.title}: {why}")
             rc = 1
             continue
-        if f.kind == "slider" and on:
-            print(f"✗ {f.title} é uma barra: use “gil-desk-kit set {f.id} <valor>”.")
+        if f.kind in ("slider", "choice") and on:
+            print(f"✗ {f.title} é uma barra ou lista: use “gil-desk-kit set {f.id} <valor>”.")
             rc = 1
             continue
         try:
@@ -94,19 +98,71 @@ def cmd_set(args) -> int:
 
     _ctx, feats = _ctx_and_features()
     f = by_id(feats).get(args.id)
-    if not f or f.kind != "slider":
-        print(f"Barra desconhecida: {args.id}")
+    if not f or f.kind not in ("slider", "choice"):
+        print(f"Barra ou lista desconhecida: {args.id}")
         return 1
     ok, why = f.availability()
     if not ok:
         print(f"✗ {why}")
         return 1
-    if not f.minimum <= args.value <= f.maximum:
+    if f.kind == "choice":
+        try:
+            f.set_choice(args.value)
+        except ValueError as exc:
+            print(f"✗ {exc}")
+            return 1
+        print(f"✓ {f.title}: {f.get_choice()}")
+        return 0
+    try:
+        value = int(args.value)
+    except ValueError:
+        print(f"✗ {f.title}: use um número inteiro.")
+        return 1
+    if not f.minimum <= value <= f.maximum:
         print(f"✗ {f.title}: use um valor entre {f.minimum} e {f.maximum}.")
         return 1
-    f.set_value(args.value)
+    f.set_value(value)
     print(f"✓ {f.title}: {f.get_value()}{f.unit}")
     return 0
+
+
+def cmd_zones(args) -> int:
+    """Organizador de janelas: lista, cria e escolhe layouts."""
+    from gildeskkit.core.registry import by_id
+
+    _ctx, feats = _ctx_and_features()
+    table = by_id(feats)
+    layout, editor = table["window-zones-layout"], table["window-zones-editor"]
+    ok, why = layout.availability()
+    if not ok:
+        print(f"✗ {why}")
+        return 1
+    try:
+        if args.action == "list":
+            atual = layout.get_choice()
+            for value, name in layout.options():
+                print(f"  {'*' if value == atual else ' '} {name}")
+            return 0
+        if args.action == "add":
+            if len(args.rest) != 2:
+                print("Use: gil-desk-kit zones add \"Nome\" \"30,70/100\"")
+                return 1
+            print("✓ " + editor.create(args.rest[0], args.rest[1]))
+            return 0
+        if args.action == "use":
+            if len(args.rest) != 1:
+                print("Use: gil-desk-kit zones use \"Nome do layout\"")
+                return 1
+            layout.set_choice(args.rest[0])
+            print(f"✓ Layout ativo: {layout.get_choice()}")
+            return 0
+        if args.action == "editor":
+            print(editor.run())
+            return 0
+    except (ValueError, RuntimeError) as exc:
+        print(f"✗ {exc}")
+        return 1
+    return 1
 
 
 def cmd_run(args) -> int:
@@ -214,10 +270,14 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("off", help="desliga funções")
     p.add_argument("ids", nargs="+")
     p.set_defaults(fn=lambda a: _toggle(a.ids, False))
-    p = sub.add_parser("set", help="ajusta uma barra (ex.: set cursor-size 48)")
+    p = sub.add_parser("set", help="ajusta uma barra ou lista (ex.: set cursor-size 48)")
     p.add_argument("id")
-    p.add_argument("value", type=int)
+    p.add_argument("value")
     p.set_defaults(fn=cmd_set)
+    p = sub.add_parser("zones", help="organizador de janelas: list, add, use, editor")
+    p.add_argument("action", choices=["list", "add", "use", "editor"])
+    p.add_argument("rest", nargs="*")
+    p.set_defaults(fn=cmd_zones)
     p = sub.add_parser("run", help="executa uma ação")
     p.add_argument("id")
     p.set_defaults(fn=cmd_run)

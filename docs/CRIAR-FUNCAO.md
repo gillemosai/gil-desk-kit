@@ -115,6 +115,34 @@ class MinhaBarra(Slider):
     def reset_value(self) -> None: ...             # use self.restore_key(...) e self.forget()
 ```
 
+### Lista de opções
+
+Para escolher um valor entre vários (um layout, uma tecla), herde de `Choice`. O app mostra uma caixa de
+seleção com um botão para voltar ao padrão. Exemplos prontos: `ZonesLayout` e `ZonesActivationKey` em
+`features/tiling.py`. Pelo terminal: `gil-desk-kit set <id> <valor>`.
+
+```python
+from gildeskkit.core.feature import Choice, register
+
+@register
+class MinhaLista(Choice):
+    id = "minha-lista"
+    title = "Minha lista"
+    category = "Produtividade"
+
+    def options(self):            # [(valor, nome na tela), ...]
+        return [("a", "Opção A"), ("b", "Opção B")]
+    def get_choice(self) -> str: ...
+    def set_choice(self, value: str) -> None: ...  # use self.remember_key(...) antes de mudar
+    def reset_value(self) -> None: ...             # use self.restore_key(...) e self.forget()
+```
+
+### Função que depende de uma extensão do GNOME Shell
+
+Veja `features/tiling.py` (organizador de janelas): `self.ctx.extensions` liga e desliga extensões, e
+`requires_schemas` esconde a função se a extensão não estiver instalada. Cuidado com a chave geral
+`disable-user-extensions`: se ela estiver ligada, ligar uma extensão acorda todas as outras da lista.
+
 ## 4. Atalho de teclado
 
 Herde de `CustomShortcutFeature` (`gildeskkit/core/shortcuts.py`) e informe a tecla e o comando:

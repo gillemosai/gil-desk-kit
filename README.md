@@ -46,10 +46,30 @@ O **Gil Desk Kit** junta tudo isso num app com **interruptores**. Cada função 
 | | Copiar favoritos | Leva para o dock os apps fixados no GNOME, sem duplicar |
 | **Capturas** | 3 tipos, 3 atalhos | Veja [Capturas de tela](#-capturas-de-tela) |
 | **Janelas** | Janelas no centro, Alt+Tab por janela, sem canto ativo, relógio com dia da semana, % da bateria | Ajustes de um clique |
+| **Organizador de janelas** | **Zonas de encaixe** (estilo FancyZones do Windows e o tiling do Pop!_OS) | Divide a tela em zonas e encaixa as janelas. Segure **Ctrl** e arraste a janela: as zonas aparecem, solte numa delas. **Super + setas** move de zona em zona. Layouts prontos (Metades, Colunas, Linhas, Grade, Quatro cantos, Grade com prioridade, Foco), layouts seus salvos com nome e **um conjunto de zonas por monitor**. Usa a extensão Tiling Shell que já vem no Zorin, sem baixar nada. Veja [Organizador de janelas](#-organizador-de-janelas) |
 | **Produtividade** | Não perturbe, Luz noturna, Sem animações, Toque para clicar | Ajustes de um clique |
 | **Gravação** | Cursor grande, **Tamanho do cursor (barra deslizante)**, Destacar ponteiro com Ctrl, Texto maior | Ideal para quem grava tutoriais. Na barra você arrasta como no volume e o ponteiro muda na hora, de 16 a 128 px, com botão para voltar ao padrão |
 
 **Perfis rápidos:** *Visual estilo Mac completo* (liga tudo de aparência, dock com Super+Shift+D e capturas) e *Modo gravação de tutorial* (cursor grande + ponteiro destacado + sem notificações), com um botão para encerrar o modo gravação.
+
+## 🪟 Organizador de janelas
+
+Liga no app (seção **Organizador de janelas**) ou com `gil-desk-kit on window-zones`.
+
+| Quero... | Como faz |
+|---|---|
+| Encaixar uma janela | Segure **Ctrl**, arraste a janela e solte na zona (a tecla pode ser trocada para Alt, Super ou botão direito) |
+| Mover a janela entre zonas | **Super + setas** |
+| Ocupar mais de uma zona | Segure **Ctrl+Alt** ao soltar sobre duas zonas |
+| Trocar o layout | Caixa **Layout das zonas** no app, o ícone no painel ou **Super+Ctrl+→ / ←** |
+| Criar meu layout | Botão **Criar ou editar layouts** (editor visual) ou `gil-desk-kit zones add "Meu vídeo" "25,50,25/100"` |
+| Mais ou menos folga entre janelas | Barra **Espaço entre as janelas** |
+
+No texto de `zones add`, linhas são separadas por `/` e zonas por `,`: `30,70/100` = em cima duas zonas (30% e 70%) e embaixo uma inteira. Dá para pôr a altura da linha antes: `40:30,70/60:100`.
+
+Em **vários monitores** cada tela tem as suas zonas; o layout escolhido vale para todas e pode ser trocado por monitor no ícone do painel.
+
+> **Aviso:** se a chave geral de extensões do GNOME estiver desligada (como estava no Zorin do Gil), o kit liga essa chave, mas deixa ligadas só as extensões que já estavam funcionando mais o organizador. As outras (menu, efeitos...) continuam desligadas.
 
 ## 📸 Capturas de tela
 
@@ -112,6 +132,11 @@ gil-desk-kit on buttons-left dock-3d  # liga funções
 gil-desk-kit off dock-3d              # desliga
 gil-desk-kit profile visual-mac       # aplica um perfil
 gil-desk-kit set cursor-size 48       # tamanho do ponteiro (16 a 128)
+gil-desk-kit on window-zones          # organizador de janelas (zonas)
+gil-desk-kit zones list               # layouts (o * é o ativo)
+gil-desk-kit zones use Colunas        # escolhe o layout
+gil-desk-kit zones add "Meu vídeo" "25,50,25/100"   # cria um layout seu
+gil-desk-kit set window-zones-gaps 8  # espaço entre janelas (0 a 24)
 gil-desk-kit dock-toggle              # dock fixo <-> tela cheia
 gil-desk-kit doctor                   # informações do sistema
 ```
@@ -191,7 +216,7 @@ Gostou de personalizar o Linux? Conheça também os **[temas de cursor do gillem
 
 ## 🌎 English
 
-**Gil Desk Kit** gives GNOME-based Linux (Zorin OS, Ubuntu, Fedora, Debian) a macOS-like look (WhiteSur theme, McMojave cursor, left-side window buttons and a 3D Cairo-Dock that windows don't cover) a **Super+Shift+D** toggle between a fixed dock and full-screen windows that re-fits open windows on one or more monitors, plus three screenshot shortcuts: **Print** (native GNOME), **Ctrl+Shift+Print** (save-as dialog) and **Super+Shift+S** (annotate like the Windows Snipping Tool, via Flameshot). Every feature is a reversible toggle in a GTK4/libadwaita app, with three restore levels: turn everything off, restore the install snapshot, or reset to the distro's factory defaults. Install with `./install.sh`. New features are small Python classes; see [docs/CRIAR-FUNCAO.md](docs/CRIAR-FUNCAO.md).
+**Gil Desk Kit** gives GNOME-based Linux (Zorin OS, Ubuntu, Fedora, Debian) a macOS-like look (WhiteSur theme, McMojave cursor, left-side window buttons and a 3D Cairo-Dock that windows don't cover) a **Super+Shift+D** toggle between a fixed dock and full-screen windows that re-fits open windows on one or more monitors, a **window zone organizer** (FancyZones-style: hold Ctrl and drag a window onto a zone, Super+arrows to move between zones, ready-made and custom layouts, one layout set per monitor, powered by the Tiling Shell extension that ships with Zorin OS), plus three screenshot shortcuts: **Print** (native GNOME), **Ctrl+Shift+Print** (save-as dialog) and **Super+Shift+S** (annotate like the Windows Snipping Tool, via Flameshot). Every feature is a reversible toggle in a GTK4/libadwaita app, with three restore levels: turn everything off, restore the install snapshot, or reset to the distro's factory defaults. Install with `./install.sh`. New features are small Python classes; see [docs/CRIAR-FUNCAO.md](docs/CRIAR-FUNCAO.md).
 
 ---
 

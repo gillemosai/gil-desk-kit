@@ -16,6 +16,7 @@ CATEGORIES = [
     "Dock",
     "Capturas de tela",
     "Janelas e área de trabalho",
+    "Organizador de janelas",
     "Produtividade",
     "Gravação e acessibilidade",
 ]

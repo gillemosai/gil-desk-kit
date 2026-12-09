@@ -33,6 +33,7 @@ class Window(Adw.ApplicationWindow):
         self.busy = False
         self.rows: dict[str, tuple[Adw.ActionRow, Gtk.Switch, int]] = {}
         self.sliders: dict[str, dict] = {}
+        self.choices: dict[str, dict] = {}
         self._load()
 
         self.toasts = Adw.ToastOverlay()
@@ -143,6 +144,8 @@ class Window(Adw.ApplicationWindow):
             self.rows[f.id] = (row, btn, 0)
         elif f.kind == "slider":
             self._slider_widgets(f, row)
+        elif f.kind == "choice":
+            self._choice_widgets(f, row)
         else:
             sw = Gtk.Switch(valign=Gtk.Align.CENTER)
             hid = sw.connect("state-set", self._on_switch, f.id)
@@ -173,6 +176,40 @@ class Window(Adw.ApplicationWindow):
         row.add_suffix(reset)
         self.sliders[f.id] = info
         self.rows[f.id] = (row, scale, 0)
+
+    def _choice_widgets(self, f, row: Adw.ActionRow) -> None:
+        """Caixa de seleção: escolher uma opção da lista aplica na hora."""
+        model = Gtk.StringList.new([])
+        drop = Gtk.DropDown(model=model, valign=Gtk.Align.CENTER)
+        reset = Gtk.Button(icon_name="edit-undo-symbolic", valign=Gtk.Align.CENTER,
+                           tooltip_text="Voltar ao padrão")
+        reset.add_css_class("flat")
+        info = {"drop": drop, "model": model, "values": [], "reset": reset}
+        info["hid"] = drop.connect("notify::selected", self._on_choice, f.id)
+        reset.connect("clicked", self._on_choice_reset, f.id)
+        row.add_suffix(drop)
+        row.add_suffix(reset)
+        self.choices[f.id] = info
+        self.rows[f.id] = (row, drop, 0)
+
+    def _on_choice(self, drop: Gtk.DropDown, _pspec, fid: str) -> None:
+        info = self.choices[fid]
+        idx = drop.get_selected()
+        if idx == Gtk.INVALID_LIST_POSITION or idx >= len(info["values"]):
+            return
+        value = info["values"][idx]
+        try:
+            f = by_id(self.features)[fid]
+            if f.get_choice() != value:
+                f.set_choice(value)
+                info["reset"].set_sensitive(True)
+        except Exception as exc:
+            traceback.print_exc()
+            self.toast(f"Erro: {exc}")
+
+    def _on_choice_reset(self, _btn, fid: str) -> None:
+        by_id(self.features)[fid].reset_value()
+        self.refresh()
 
     def _on_slider(self, scale: Gtk.Scale, fid: str) -> None:
         info = self.sliders[fid]
@@ -255,6 +292,16 @@ class Window(Adw.ApplicationWindow):
                     info["scale"].handler_unblock(info["hid"])
                     info["label"].set_label(f"{value} {f.unit}")
                     info["reset"].set_sensitive(value != f.default)
+            elif f.kind == "choice" and ok:
+                info = self.choices[fid]
+                opts = f.options()
+                info["drop"].handler_block(info["hid"])
+                info["model"].splice(0, info["model"].get_n_items(), [n for _, n in opts])
+                info["values"] = [v for v, _ in opts]
+                cur = f.get_choice()
+                if cur in info["values"]:
+                    info["drop"].set_selected(info["values"].index(cur))
+                info["drop"].handler_unblock(info["hid"])
             elif f.kind == "toggle":
                 on = ok and f.is_enabled()
                 widget.handler_block(hid)

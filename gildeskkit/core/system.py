@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -82,6 +83,25 @@ def spawn_detached(argv: list[str]) -> None:
                      stdin=subprocess.DEVNULL, start_new_session=True)
 
 
+def monitor_count() -> int:
+    """Quantos monitores estão ligados (1 se não der para saber)."""
+    if has_command("xrandr"):
+        out = subprocess.run(["xrandr", "--listmonitors"], capture_output=True, text=True)
+        m = re.match(r"\s*Monitors:\s*(\d+)", out.stdout)
+        if m and int(m.group(1)) > 0:
+            return int(m.group(1))
+    try:
+        import gi
+        gi.require_version("Gdk", "4.0")
+        from gi.repository import Gdk
+        display = Gdk.Display.get_default()
+        if display:
+            return max(1, display.get_monitors().get_n_items())
+    except Exception:
+        pass
+    return 1
+
+
 # ---------- extensões do GNOME Shell ----------
 SHELL = "org.gnome.shell"
 
@@ -123,3 +143,24 @@ class Extensions:
             dis = dis + [uuid] if uuid not in dis else dis
         self.b.set_strv(SHELL, "enabled-extensions", en)
         self.b.set_strv(SHELL, "disabled-extensions", dis)
+
+    # ----- chave geral das extensões -----
+    def user_extensions_on(self) -> bool:
+        """False quando a chave geral “desativar extensões” está ligada (nenhuma extensão nova roda)."""
+        return not (self.available() and self.b.settings(SHELL).get_boolean("disable-user-extensions"))
+
+    def set_user_extensions_on(self, on: bool) -> None:
+        if self.available():
+            self.b.settings(SHELL).set_boolean("disable-user-extensions", not on)
+
+    def active(self) -> list[str]:
+        """Extensões que estão funcionando agora (pergunta ao próprio GNOME Shell)."""
+        if not has_command("gdbus"):
+            return []
+        out = subprocess.run(
+            ["gdbus", "call", "--session", "--dest", "org.gnome.Shell.Extensions",
+             "--object-path", "/org/gnome/Shell/Extensions",
+             "--method", "org.gnome.Shell.Extensions.ListExtensions"],
+            capture_output=True, text=True)
+        found = re.findall(r"'uuid': <'([^']+)'>.*?'state': <(\S+?)>", out.stdout)
+        return [u for u, st in found if st in ("1", "1.0")]

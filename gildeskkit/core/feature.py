@@ -205,6 +205,38 @@ class Slider(Feature):
         self.reset_value()
 
 
+class Choice(Feature):
+    """Lista de opções (caixa de seleção) para escolher um valor entre vários.
+
+    O app mostra uma caixa com as opções. Quem herda lista as opções e diz como
+    ler/gravar a escolha. `options()` devolve [(valor, nome na tela)].
+    """
+
+    kind = "choice"
+    part_of_reset = False
+
+    def options(self) -> list[tuple[str, str]]:
+        raise NotImplementedError
+
+    def get_choice(self) -> str:
+        raise NotImplementedError
+
+    def set_choice(self, value: str) -> None:
+        raise NotImplementedError
+
+    def reset_value(self) -> None:
+        raise NotImplementedError
+
+    def is_enabled(self) -> bool:
+        return False
+
+    def enable(self) -> None:
+        pass
+
+    def disable(self) -> None:
+        self.reset_value()
+
+
 # ---------------- registro ----------------
 REGISTRY: list[type[Feature]] = []
 
