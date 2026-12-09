@@ -40,6 +40,8 @@ def cmd_list(_args) -> int:
         ok, why = f.availability()
         if f.kind == "action":
             mark = "[ação]"
+        elif f.kind == "slider" and ok:
+            mark = f"[{f.get_value():>4}]"
         elif not ok:
             mark = "[ -- ]"
         else:
@@ -71,6 +73,10 @@ def _toggle(ids: list[str], on: bool) -> int:
             print(f"✗ {f.title}: {why}")
             rc = 1
             continue
+        if f.kind == "slider" and on:
+            print(f"✗ {f.title} é uma barra: use “gil-desk-kit set {f.id} <valor>”.")
+            rc = 1
+            continue
         try:
             if on:
                 f.enable() if not f.is_enabled() else None
@@ -81,6 +87,26 @@ def _toggle(ids: list[str], on: bool) -> int:
             print(f"✗ {f.title}: {exc}")
             rc = 1
     return rc
+
+
+def cmd_set(args) -> int:
+    from gildeskkit.core.registry import by_id
+
+    _ctx, feats = _ctx_and_features()
+    f = by_id(feats).get(args.id)
+    if not f or f.kind != "slider":
+        print(f"Barra desconhecida: {args.id}")
+        return 1
+    ok, why = f.availability()
+    if not ok:
+        print(f"✗ {why}")
+        return 1
+    if not f.minimum <= args.value <= f.maximum:
+        print(f"✗ {f.title}: use um valor entre {f.minimum} e {f.maximum}.")
+        return 1
+    f.set_value(args.value)
+    print(f"✓ {f.title}: {f.get_value()}{f.unit}")
+    return 0
 
 
 def cmd_run(args) -> int:
@@ -188,6 +214,10 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("off", help="desliga funções")
     p.add_argument("ids", nargs="+")
     p.set_defaults(fn=lambda a: _toggle(a.ids, False))
+    p = sub.add_parser("set", help="ajusta uma barra (ex.: set cursor-size 48)")
+    p.add_argument("id")
+    p.add_argument("value", type=int)
+    p.set_defaults(fn=cmd_set)
     p = sub.add_parser("run", help="executa uma ação")
     p.add_argument("id")
     p.set_defaults(fn=cmd_run)

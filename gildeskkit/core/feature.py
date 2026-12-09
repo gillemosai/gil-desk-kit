@@ -170,6 +170,41 @@ class Action(Feature):
         pass
 
 
+class Slider(Feature):
+    """Barra deslizante (como a do volume) para um valor numérico.
+
+    O app mostra uma barra com o valor ao lado e um botão para voltar ao padrão.
+    Quem herda diz o intervalo e como ler/gravar o valor.
+    """
+
+    kind = "slider"
+    part_of_reset = False  # o "Padrão de fábrica" já devolve as chaves; não é interruptor
+    minimum: ClassVar[int] = 0
+    maximum: ClassVar[int] = 100
+    step: ClassVar[int] = 1
+    default: ClassVar[int] = 0
+    unit: ClassVar[str] = ""
+    marks: ClassVar[tuple[int, ...]] = ()
+
+    def get_value(self) -> int:
+        raise NotImplementedError
+
+    def set_value(self, value: int) -> None:
+        raise NotImplementedError
+
+    def reset_value(self) -> None:
+        raise NotImplementedError
+
+    def is_enabled(self) -> bool:
+        return self.get_value() != self.default
+
+    def enable(self) -> None:
+        pass
+
+    def disable(self) -> None:
+        self.reset_value()
+
+
 # ---------------- registro ----------------
 REGISTRY: list[type[Feature]] = []
 

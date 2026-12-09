@@ -212,3 +212,24 @@ def test_plugin_folder_is_loaded(tmp_path, monkeypatch):
     assert fs[-1].id == "clock-seconds"  # categoria nova vai para o fim
     assert not reg.plugin_errors
     Path(pdir / "meu.py").unlink()
+
+
+def test_cursor_size_slider_sets_and_restores(ctx):
+    f = feats(ctx)["cursor-size"]
+    k = Key("org.gnome.desktop.interface", "cursor-size")
+    assert f.kind == "slider" and f.get_value() == 24
+    f.set_value(64)
+    assert f.get_value() == 64
+    f.set_value(96)  # mexer de novo não perde o original
+    f.reset_value()
+    assert ctx.backend.get_user(k) is None  # voltou ao padrão da distribuição
+
+
+def test_cursor_size_slider_respects_limits_and_user_value(ctx):
+    k = Key("org.gnome.desktop.interface", "cursor-size")
+    ctx.backend.set(k, "32")  # valor que o usuário já tinha
+    f = feats(ctx)["cursor-size"]
+    f.set_value(9999)
+    assert f.get_value() == f.maximum
+    f.reset_value()
+    assert f.get_value() == 32  # devolve o valor original do usuário

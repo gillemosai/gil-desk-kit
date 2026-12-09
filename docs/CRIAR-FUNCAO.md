@@ -94,6 +94,27 @@ class LimparCapturas(Action):
         return "12 capturas arquivadas"   # aparece como aviso no app
 ```
 
+### Barra deslizante
+
+Para um valor numérico (tamanho, intensidade), herde de `Slider`. O app mostra uma barra como a do
+volume, com o valor ao lado e um botão para voltar ao padrão. Exemplo pronto: `CursorSize` em
+`features/extras.py`. Pelo terminal: `gil-desk-kit set <id> <valor>`.
+
+```python
+from gildeskkit.core.feature import Slider, register
+
+@register
+class MinhaBarra(Slider):
+    id = "minha-barra"
+    title = "Minha barra"
+    category = "Produtividade"
+    minimum, maximum, step, default = 0, 100, 5, 50
+
+    def get_value(self) -> int: ...
+    def set_value(self, value: int) -> None: ...   # use self.remember_key(...) antes de mudar
+    def reset_value(self) -> None: ...             # use self.restore_key(...) e self.forget()
+```
+
 ## 4. Atalho de teclado
 
 Herde de `CustomShortcutFeature` (`gildeskkit/core/shortcuts.py`) e informe a tecla e o comando:

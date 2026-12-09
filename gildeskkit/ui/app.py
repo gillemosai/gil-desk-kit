@@ -32,6 +32,7 @@ class Window(Adw.ApplicationWindow):
         self.set_default_size(820, 900)
         self.busy = False
         self.rows: dict[str, tuple[Adw.ActionRow, Gtk.Switch, int]] = {}
+        self.sliders: dict[str, dict] = {}
         self._load()
 
         self.toasts = Adw.ToastOverlay()
@@ -140,6 +141,8 @@ class Window(Adw.ApplicationWindow):
             row.add_suffix(btn)
             row.set_activatable_widget(btn)
             self.rows[f.id] = (row, btn, 0)
+        elif f.kind == "slider":
+            self._slider_widgets(f, row)
         else:
             sw = Gtk.Switch(valign=Gtk.Align.CENTER)
             hid = sw.connect("state-set", self._on_switch, f.id)
@@ -147,6 +150,52 @@ class Window(Adw.ApplicationWindow):
             row.set_activatable_widget(sw)
             self.rows[f.id] = (row, sw, hid)
         return row
+
+    def _slider_widgets(self, f, row: Adw.ActionRow) -> None:
+        """Barra deslizante: muda na hora, enquanto arrasta, como o volume."""
+        scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, f.minimum, f.maximum, f.step)
+        scale.set_size_request(220, -1)
+        scale.set_valign(Gtk.Align.CENTER)
+        scale.set_draw_value(False)
+        scale.set_round_digits(0)
+        for m in f.marks:
+            scale.add_mark(m, Gtk.PositionType.BOTTOM, None)
+        label = Gtk.Label(label="", width_chars=6, xalign=1.0, valign=Gtk.Align.CENTER)
+        label.add_css_class("numeric")
+        reset = Gtk.Button(icon_name="edit-undo-symbolic", valign=Gtk.Align.CENTER,
+                           tooltip_text="Voltar ao padrão")
+        reset.add_css_class("flat")
+        info = {"scale": scale, "label": label, "reset": reset, "timer": 0, "unit": f.unit}
+        info["hid"] = scale.connect("value-changed", self._on_slider, f.id)
+        reset.connect("clicked", self._on_slider_reset, f.id)
+        row.add_suffix(label)
+        row.add_suffix(scale)
+        row.add_suffix(reset)
+        self.sliders[f.id] = info
+        self.rows[f.id] = (row, scale, 0)
+
+    def _on_slider(self, scale: Gtk.Scale, fid: str) -> None:
+        info = self.sliders[fid]
+        value = int(round(scale.get_value()))
+        info["label"].set_label(f"{value} {info['unit']}")
+        if info["timer"]:
+            GLib.source_remove(info["timer"])
+
+        def apply() -> bool:
+            info["timer"] = 0
+            try:
+                by_id(self.features)[fid].set_value(value)
+                info["reset"].set_sensitive(True)
+            except Exception as exc:
+                traceback.print_exc()
+                self.toast(f"Erro: {exc}")
+            return False
+
+        info["timer"] = GLib.timeout_add(120, apply)  # evita gravar a cada pixel
+
+    def _on_slider_reset(self, _btn, fid: str) -> None:
+        by_id(self.features)[fid].reset_value()
+        self.refresh()
 
     def _restore_group(self) -> Adw.PreferencesGroup:
         distro_name = system.distro().get("NAME", "da distribuição")
@@ -197,7 +246,16 @@ class Window(Adw.ApplicationWindow):
             ok, why = f.availability()
             row.set_subtitle(f.subtitle if ok else why)
             widget.set_sensitive(ok and not self.busy)
-            if f.kind == "toggle":
+            if f.kind == "slider":
+                info = self.sliders[fid]
+                if ok and not info["timer"]:  # não mexe na barra enquanto o usuário arrasta
+                    value = f.get_value()
+                    info["scale"].handler_block(info["hid"])
+                    info["scale"].set_value(value)
+                    info["scale"].handler_unblock(info["hid"])
+                    info["label"].set_label(f"{value} {f.unit}")
+                    info["reset"].set_sensitive(value != f.default)
+            elif f.kind == "toggle":
                 on = ok and f.is_enabled()
                 widget.handler_block(hid)
                 widget.set_active(on)

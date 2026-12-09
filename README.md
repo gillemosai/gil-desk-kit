@@ -47,7 +47,7 @@ O **Gil Desk Kit** junta tudo isso num app com **interruptores**. Cada função 
 | **Capturas** | 3 tipos, 3 atalhos | Veja [Capturas de tela](#-capturas-de-tela) |
 | **Janelas** | Janelas no centro, Alt+Tab por janela, sem canto ativo, relógio com dia da semana, % da bateria | Ajustes de um clique |
 | **Produtividade** | Não perturbe, Luz noturna, Sem animações, Toque para clicar | Ajustes de um clique |
-| **Gravação** | Cursor grande, Destacar ponteiro com Ctrl, Texto maior | Ideal para quem grava tutoriais |
+| **Gravação** | Cursor grande, **Tamanho do cursor (barra deslizante)**, Destacar ponteiro com Ctrl, Texto maior | Ideal para quem grava tutoriais. Na barra você arrasta como no volume e o ponteiro muda na hora, de 16 a 128 px, com botão para voltar ao padrão |
 
 **Perfis rápidos:** *Visual estilo Mac completo* (liga tudo de aparência, dock com Super+Shift+D e capturas) e *Modo gravação de tutorial* (cursor grande + ponteiro destacado + sem notificações), com um botão para encerrar o modo gravação.
 
@@ -111,6 +111,7 @@ gil-desk-kit list                     # o que está ligado
 gil-desk-kit on buttons-left dock-3d  # liga funções
 gil-desk-kit off dock-3d              # desliga
 gil-desk-kit profile visual-mac       # aplica um perfil
+gil-desk-kit set cursor-size 48       # tamanho do ponteiro (16 a 128)
 gil-desk-kit dock-toggle              # dock fixo <-> tela cheia
 gil-desk-kit doctor                   # informações do sistema
 ```

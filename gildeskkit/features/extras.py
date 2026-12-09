@@ -5,7 +5,7 @@ Todas são feitas de chaves do GSettings; para criar mais, copie um bloco.
 from __future__ import annotations
 
 from gildeskkit.core.backend import Key
-from gildeskkit.core.feature import GSettingsFeature, register
+from gildeskkit.core.feature import GSettingsFeature, Slider, register
 
 IFACE = "org.gnome.desktop.interface"
 WM_KEYS = "org.gnome.desktop.wm.keybindings"
@@ -147,6 +147,38 @@ class BigCursor(GSettingsFeature):
 
     def targets(self):
         return [(Key(IFACE, "cursor-size"), str(int(self.option("size", 48))))]
+
+
+@register
+class CursorSize(Slider):
+    id = "cursor-size"
+    title = "Tamanho do cursor"
+    subtitle = "Arraste a barra para aumentar ou diminuir o ponteiro do mouse"
+    category = "Gravação e acessibilidade"
+    icon = "input-mouse-symbolic"
+    order = 11
+    minimum, maximum, step, default = 16, 128, 8, 24
+    unit = "px"
+    marks = (24, 48, 64, 96, 128)
+
+    KEY = Key(IFACE, "cursor-size")
+
+    def check(self):
+        if not self.b.available(self.KEY):
+            return False, "Não disponível nesta versão do GNOME."
+        return True, ""
+
+    def get_value(self) -> int:
+        return int(self.b.get(self.KEY) or self.default)
+
+    def set_value(self, value: int) -> None:
+        value = max(self.minimum, min(self.maximum, int(value)))
+        self.remember_key(self.KEY)  # guarda o original só na primeira vez
+        self.b.set(self.KEY, str(value))
+
+    def reset_value(self) -> None:
+        self.restore_key(self.KEY)
+        self.forget()
 
 
 @register
