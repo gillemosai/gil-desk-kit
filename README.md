@@ -40,7 +40,9 @@ O **Gil Desk Kit** junta tudo isso num app com **interruptores**. Cada função 
 | | Ícones WhiteSur | Pastas e apps no estilo macOS |
 | | Cursor McMojave | Ponteiro no estilo macOS |
 | | Botões à esquerda | Fechar, minimizar e maximizar no canto esquerdo |
-| **Dock** | Dock 3D (Cairo-Dock) | Dock em plano 3D, centralizado, abrindo com a sessão. Desliga Dash to Dock e barras do Zorin para não ficar duplicado |
+| **Dock** | **Desativar o Cairo-Dock por completo** | Um botão fecha o Cairo-Dock, tira do início da sessão, desliga o Super+Shift+D e o espaço reservado, e religa a barra nativa do Zorin |
+| | **Tamanho da barra do Zorin** | Barra deslizante (24 a 96 px) para deixar a Zorin Taskbar menor ou maior, em todos os monitores, com botão para voltar ao original |
+| | Dock 3D (Cairo-Dock) | Dock em plano 3D, centralizado, abrindo com a sessão. Desliga Dash to Dock e barras do Zorin para não ficar duplicado |
 | | Janelas não cobrem o dock | Reserva o espaço do dock: janela maximizada para acima dele |
 | | **Super+Shift+D**: dock fixo ↔ tela cheia | Alterna entre o dock fixo (janelas acima dele) e o dock oculto (janelas em tela cheia; encoste o mouse embaixo para ver o dock). Reajusta as janelas abertas, **com 1 ou mais monitores** |
 | | Copiar favoritos | Leva para o dock os apps fixados no GNOME, sem duplicar |
@@ -143,6 +145,8 @@ gil-desk-kit zones use Colunas        # escolhe o layout
 gil-desk-kit zones add "Meu vídeo" "25,50,25/100"   # cria um layout seu
 gil-desk-kit set window-zones-gaps 8  # espaço entre janelas (0 a 24)
 gil-desk-kit dock-toggle              # dock fixo <-> tela cheia
+gil-desk-kit run cairo-dock-off       # desativa o Cairo-Dock e volta para a barra do Zorin
+gil-desk-kit set zorin-taskbar-size 40  # tamanho da barra do Zorin (24 a 96)
 gil-desk-kit doctor                   # informações do sistema
 ```
 
@@ -221,7 +225,7 @@ Gostou de personalizar o Linux? Conheça também os **[temas de cursor do gillem
 
 ## 🌎 English
 
-**Gil Desk Kit** gives GNOME-based Linux (Zorin OS, Ubuntu, Fedora, Debian) a macOS-like look (WhiteSur theme, McMojave cursor, left-side window buttons and a 3D Cairo-Dock that windows don't cover) a **Super+Shift+D** toggle between a fixed dock and full-screen windows that re-fits open windows on one or more monitors, a **window zone organizer** (FancyZones-style: hold Ctrl and drag a window onto a zone, Super+arrows to move between zones, ready-made and custom layouts, one layout set per monitor, powered by the Tiling Shell extension that ships with Zorin OS), plus **browser file-picker thumbnails** (routes `FileChooser` to `xdg-desktop-portal-kde` with inline grid previews and adjustable thumbnail size so images and videos preview on demand without opening Files first), plus three screenshot shortcuts: **Print** (native GNOME), **Ctrl+Shift+Print** (save-as dialog) and **Super+Shift+S** (annotate like the Windows Snipping Tool, via Flameshot). Every feature is a reversible toggle in a GTK4/libadwaita app, with three restore levels: turn everything off, restore the install snapshot, or reset to the distro's factory defaults. Install with `./install.sh`. New features are small Python classes; see [docs/CRIAR-FUNCAO.md](docs/CRIAR-FUNCAO.md).
+**Gil Desk Kit** gives GNOME-based Linux (Zorin OS, Ubuntu, Fedora, Debian) a macOS-like look (WhiteSur theme, McMojave cursor, left-side window buttons and a 3D Cairo-Dock that windows don't cover) a **Super+Shift+D** toggle between a fixed dock and full-screen windows that re-fits open windows on one or more monitors, a **window zone organizer** (FancyZones-style: hold Ctrl and drag a window onto a zone, Super+arrows to move between zones, ready-made and custom layouts, one layout set per monitor, powered by the Tiling Shell extension that ships with Zorin OS), plus **browser file-picker thumbnails** (routes `FileChooser` to `xdg-desktop-portal-kde` with inline grid previews and adjustable thumbnail size so images and videos preview on demand without opening Files first), a one-click **switch back from Cairo-Dock to the native Zorin Taskbar** with a **taskbar size slider** (24 to 96 px, every monitor), plus three screenshot shortcuts: **Print** (native GNOME), **Ctrl+Shift+Print** (save-as dialog) and **Super+Shift+S** (annotate like the Windows Snipping Tool, via Flameshot). Every feature is a reversible toggle in a GTK4/libadwaita app, with three restore levels: turn everything off, restore the install snapshot, or reset to the distro's factory defaults. Install with `./install.sh`. New features are small Python classes; see [docs/CRIAR-FUNCAO.md](docs/CRIAR-FUNCAO.md).
 
 ---
 

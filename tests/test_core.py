@@ -407,3 +407,48 @@ def test_cli_set_accepts_text_for_lists(ctx, monkeypatch, capsys):
     monkeypatch.setattr(cli, "_ctx_and_features", lambda: (ctx, fs))
     assert cli.main(["set", "cursor-size", "abc"]) == 1
     assert "número" in capsys.readouterr().out
+
+
+def test_zorin_taskbar_size_sets_every_monitor_and_restores(ctx, monkeypatch):
+    import json
+    from gi.repository import GLib
+    monkeypatch.setattr(ctx.extensions, "is_installed", lambda uuid: True)
+    base = "/org/gnome/shell/extensions/zorin-taskbar/"
+    ctx.backend.fake_dconf[base + "panel-sizes"] = "'{\"ABC123\":48,\"XYZ\":56}'"
+    f = feats(ctx)["zorin-taskbar-size"]
+    assert f.availability()[0]
+    assert f.get_value() == 48
+    f.set_value(36)
+    sizes = json.loads(GLib.Variant.parse(None, ctx.backend.fake_dconf[base + "panel-sizes"], None, None).unpack())
+    assert sizes == {"ABC123": 36, "XYZ": 36}
+    assert ctx.backend.fake_dconf[base + "panel-size"] == "int32 36"
+    assert f.get_value() == 36
+    f.set_value(10)  # abaixo do mínimo
+    assert f.get_value() == f.minimum
+    f.reset_value()
+    assert ctx.backend.fake_dconf[base + "panel-sizes"] == "'{\"ABC123\":48,\"XYZ\":56}'"
+    assert base + "panel-size" not in ctx.backend.fake_dconf
+
+
+def test_zorin_taskbar_size_hidden_without_extension(ctx, monkeypatch):
+    monkeypatch.setattr(ctx.extensions, "is_installed", lambda uuid: False)
+    assert not feats(ctx)["zorin-taskbar-size"].availability()[0]
+
+
+def test_cairo_dock_off_cleans_autostart_and_brings_taskbar_back(ctx, tmp_path, monkeypatch):
+    from gildeskkit.core import cairodock as cd
+    stopped = []
+    monkeypatch.setattr(cd, "is_running", lambda n: True)
+    monkeypatch.setattr(cd, "stop", lambda wait=3.0: stopped.append(1))
+    monkeypatch.setattr(ctx.extensions, "is_installed", lambda uuid: uuid == "zorin-taskbar@zorinos.com")
+    auto = cd.autostart_file().parent
+    auto.mkdir(parents=True)
+    cd.autostart_file().write_text(cd.autostart_text())
+    (auto / "dock-antigo.desktop").write_text("[Desktop Entry]\nExec=cairo-dock -o\n")
+    (auto / "outro-app.desktop").write_text("[Desktop Entry]\nExec=flameshot\n")
+    ctx.extensions.set_enabled("zorin-taskbar@zorinos.com", False)
+
+    msg = feats(ctx)["cairo-dock-off"].run()
+    assert "desativado" in msg and stopped
+    assert sorted(p.name for p in auto.iterdir()) == ["outro-app.desktop"]
+    assert ctx.extensions.is_enabled("zorin-taskbar@zorinos.com")

@@ -1,12 +1,16 @@
-"""Dock 3D (Cairo-Dock), espaço reservado para janelas e favoritos."""
+"""Dock 3D (Cairo-Dock), espaço reservado, favoritos e a barra nativa do Zorin."""
 from __future__ import annotations
 
+import json
 import shlex
 import sys
 
+from gi.repository import GLib
+
 from gildeskkit.core import cairodock as cd
 from gildeskkit.core import docktoggle
-from gildeskkit.core.feature import Action, Feature, register
+from gildeskkit.core.backend import Key
+from gildeskkit.core.feature import Action, Feature, Slider, register
 from gildeskkit.core.shortcuts import CustomShortcutFeature
 
 # Docks/barras que brigariam com o Cairo-Dock
@@ -18,6 +22,7 @@ COMPETING_DOCKS = [
     "dash-to-panel@jderose9.github.com",
 ]
 # Se não soubermos qual dock existia antes, religamos o primeiro instalado desta lista
+ZORIN_TASKBAR = "zorin-taskbar@zorinos.com"
 FALLBACK_DOCKS = [
     "zorin-taskbar@zorinos.com",
     "ubuntu-dock@ubuntu.com",
@@ -190,3 +195,116 @@ class DockFavorites(Action):
             added += 1
         cd.restart_if_running()
         return f"{added} app(s) adicionados ao dock." if added else "Todos os favoritos já estavam no dock."
+
+
+# ---------------- desligar o Cairo-Dock de vez ----------------
+@register
+class CairoDockOff(Action):
+    """Volta para a barra do Zorin: para o Cairo-Dock, tira do início automático e
+    desliga o que depende dele (atalho Super+Shift+D e espaço reservado)."""
+
+    id = "cairo-dock-off"
+    title = "Desativar o Cairo-Dock por completo"
+    subtitle = ("Fecha o Cairo-Dock, tira do início da sessão, desliga o atalho Super+Shift+D "
+                "e religa a barra nativa do Zorin")
+    category = "Dock"
+    icon = "process-stop-symbolic"
+    order = 5
+    button_label = "Desativar"
+
+    def run(self) -> str:
+        done = []
+        # funções do kit que dependem do Cairo-Dock (desligar devolve os valores originais)
+        for cls in (DockToggleShortcut, DockReserveSpace, Dock3D):
+            f = cls(self.ctx)
+            try:
+                if f.is_enabled():
+                    f.disable()
+                    done.append(f.title)
+            except Exception:
+                pass
+        # fecha o processo e tira qualquer entrada de início automático que sobrou
+        if cd.is_running(cd.PROCESS):
+            cd.stop()
+        auto = cd.autostart_file().parent
+        if auto.is_dir():
+            for entry in auto.glob("*.desktop"):
+                text = entry.read_text(errors="ignore")
+                if "cairo-dock" in entry.name.lower() or "\nExec=cairo-dock" in text:
+                    entry.unlink()
+        # religa a barra nativa do Zorin
+        ext = self.ctx.extensions
+        if ext.is_installed(ZORIN_TASKBAR):
+            if not ext.user_extensions_on():
+                # Ligar a chave geral acordaria TODAS as extensões da lista; fica só com as que já rodam.
+                keep = [u for u in ext.active() if u != ZORIN_TASKBAR]
+                self.b.set_strv("org.gnome.shell", "enabled-extensions", keep)
+                ext.set_user_extensions_on(True)
+            ext.set_enabled(ZORIN_TASKBAR, True)
+        return "Cairo-Dock desativado. A barra do Zorin voltou."
+
+
+# ---------------- tamanho da barra nativa do Zorin ----------------
+TASKBAR_DCONF = "/org/gnome/shell/extensions/zorin-taskbar/"
+
+
+@register
+class ZorinTaskbarSize(Slider):
+    """Tamanho da Zorin Taskbar (barra ou dock nativo do Zorin OS), em todos os monitores.
+
+    A extensão guarda o tamanho por monitor em `panel-sizes` (JSON) e usa `panel-size`
+    quando o monitor não tem valor próprio. Mudamos os dois.
+    """
+
+    id = "zorin-taskbar-size"
+    title = "Tamanho da barra do Zorin"
+    subtitle = "Deixa a barra/dock nativa do Zorin OS menor ou maior, em todos os monitores"
+    category = "Dock"
+    icon = "zoom-out-symbolic"
+    order = 6
+    minimum, maximum, step, default = 24, 96, 2, 48
+    unit = "px"
+    marks = (32, 40, 48, 64)
+
+    SIZES = Key(dconf_path=TASKBAR_DCONF + "panel-sizes")
+    SIZE = Key(dconf_path=TASKBAR_DCONF + "panel-size")
+
+    def check(self):
+        if not self.ctx.extensions.is_installed(ZORIN_TASKBAR):
+            return False, "Só aparece no Zorin OS (falta a extensão Zorin Taskbar)."
+        if not self.b.dconf_available():
+            return False, "Requer o comando dconf."
+        return True, ""
+
+    def _sizes(self) -> dict:
+        raw = self.b.get(self.SIZES)
+        if not raw:
+            return {}
+        try:
+            data = json.loads(GLib.Variant.parse(None, raw, None, None).unpack())
+            return data if isinstance(data, dict) else {}
+        except (GLib.Error, ValueError, TypeError):
+            return {}
+
+    def get_value(self) -> int:
+        for v in self._sizes().values():
+            if isinstance(v, int) and v > 0:
+                return v
+        try:
+            v = int(self.b.get(self.SIZE) or 0)
+        except ValueError:
+            v = 0
+        return v if v > 0 else self.default
+
+    def set_value(self, value: int) -> None:
+        value = max(self.minimum, min(self.maximum, int(value)))
+        sizes = self._sizes()
+        self.remember_key(self.SIZES)  # guarda o original só na primeira vez
+        self.remember_key(self.SIZE)
+        self.b.set(self.SIZE, f"int32 {value}")
+        self.b.set(self.SIZES, GLib.Variant("s", json.dumps({k: value for k in sizes})).print_(False))
+
+    def reset_value(self) -> None:
+        self.restore_key(self.SIZES)
+        self.restore_key(self.SIZE)
+        self.forget()
