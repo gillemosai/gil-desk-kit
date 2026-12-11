@@ -409,19 +409,24 @@ def test_cli_set_accepts_text_for_lists(ctx, monkeypatch, capsys):
     assert "número" in capsys.readouterr().out
 
 
-def test_zorin_taskbar_size_sets_every_monitor_and_restores(ctx, monkeypatch):
+
+TASKBAR = "zorin-taskbar@zorinos.com"
+DASH = "dash-to-dock@micxgx.gmail.com"
+
+
+def test_native_dock_size_windows_style_sets_every_monitor_and_restores(ctx, monkeypatch):
     import json
     from gi.repository import GLib
     monkeypatch.setattr(ctx.extensions, "is_installed", lambda uuid: True)
+    ctx.extensions.set_enabled(TASKBAR, True)
     base = "/org/gnome/shell/extensions/zorin-taskbar/"
     ctx.backend.fake_dconf[base + "panel-sizes"] = "'{\"ABC123\":48,\"XYZ\":56}'"
-    f = feats(ctx)["zorin-taskbar-size"]
+    f = feats(ctx)["native-dock-size"]
     assert f.availability()[0]
     assert f.get_value() == 48
     f.set_value(36)
     sizes = json.loads(GLib.Variant.parse(None, ctx.backend.fake_dconf[base + "panel-sizes"], None, None).unpack())
     assert sizes == {"ABC123": 36, "XYZ": 36}
-    assert ctx.backend.fake_dconf[base + "panel-size"] == "int32 36"
     assert f.get_value() == 36
     f.set_value(10)  # abaixo do mínimo
     assert f.get_value() == f.minimum
@@ -430,25 +435,58 @@ def test_zorin_taskbar_size_sets_every_monitor_and_restores(ctx, monkeypatch):
     assert base + "panel-size" not in ctx.backend.fake_dconf
 
 
-def test_zorin_taskbar_size_hidden_without_extension(ctx, monkeypatch):
+def test_native_dock_size_mac_style_uses_dash_to_dock(ctx, monkeypatch):
+    monkeypatch.setattr(ctx.extensions, "is_installed", lambda uuid: True)
+    ctx.extensions.set_enabled(DASH, True)
+    key = "/org/gnome/shell/extensions/dash-to-dock/dash-max-icon-size"
+    ctx.backend.fake_dconf[key] = "52"
+    f = feats(ctx)["native-dock-size"]
+    assert f.get_value() == 52
+    f.set_value(40)
+    assert ctx.backend.fake_dconf[key] == "int32 40" and f.get_value() == 40
+    f.reset_value()
+    assert ctx.backend.fake_dconf[key] == "52"
+
+
+def test_native_dock_size_hidden_without_docks(ctx, monkeypatch):
     monkeypatch.setattr(ctx.extensions, "is_installed", lambda uuid: False)
-    assert not feats(ctx)["zorin-taskbar-size"].availability()[0]
+    assert not feats(ctx)["native-dock-size"].availability()[0]
 
 
-def test_cairo_dock_off_cleans_autostart_and_brings_taskbar_back(ctx, tmp_path, monkeypatch):
+def test_native_dock_style_switches_and_restores(ctx, monkeypatch):
+    monkeypatch.setattr(ctx.extensions, "is_installed", lambda uuid: True)
+    ctx.extensions.set_enabled(TASKBAR, True)
+    f = feats(ctx)["native-dock-style"]
+    assert f.get_choice() == "windows"
+    f.set_choice("mac")
+    assert ctx.extensions.is_enabled(DASH) and not ctx.extensions.is_enabled(TASKBAR)
+    assert f.get_choice() == "mac"
+    f.reset_value()
+    assert ctx.extensions.is_enabled(TASKBAR) and not ctx.extensions.is_enabled(DASH)
+
+
+def test_cairo_dock_off_cleans_autostart_and_brings_mac_style_back(ctx, tmp_path, monkeypatch):
     from gildeskkit.core import cairodock as cd
     stopped = []
     monkeypatch.setattr(cd, "is_running", lambda n: True)
     monkeypatch.setattr(cd, "stop", lambda wait=3.0: stopped.append(1))
-    monkeypatch.setattr(ctx.extensions, "is_installed", lambda uuid: uuid == "zorin-taskbar@zorinos.com")
+    monkeypatch.setattr(ctx.extensions, "is_installed", lambda uuid: uuid in (TASKBAR, DASH))
     auto = cd.autostart_file().parent
     auto.mkdir(parents=True)
     cd.autostart_file().write_text(cd.autostart_text())
     (auto / "dock-antigo.desktop").write_text("[Desktop Entry]\nExec=cairo-dock -o\n")
     (auto / "outro-app.desktop").write_text("[Desktop Entry]\nExec=flameshot\n")
-    ctx.extensions.set_enabled("zorin-taskbar@zorinos.com", False)
+    ctx.extensions.set_enabled(TASKBAR, True)
 
     msg = feats(ctx)["cairo-dock-off"].run()
-    assert "desativado" in msg and stopped
+    assert "estilo Mac" in msg and stopped
     assert sorted(p.name for p in auto.iterdir()) == ["outro-app.desktop"]
-    assert ctx.extensions.is_enabled("zorin-taskbar@zorinos.com")
+    assert ctx.extensions.is_enabled(DASH) and not ctx.extensions.is_enabled(TASKBAR)
+
+
+def test_cairo_dock_off_falls_back_to_taskbar_without_dash(ctx, monkeypatch):
+    from gildeskkit.core import cairodock as cd
+    monkeypatch.setattr(cd, "is_running", lambda n: False)
+    monkeypatch.setattr(ctx.extensions, "is_installed", lambda uuid: uuid == TASKBAR)
+    msg = feats(ctx)["cairo-dock-off"].run()
+    assert "barra do Zorin" in msg and ctx.extensions.is_enabled(TASKBAR)
