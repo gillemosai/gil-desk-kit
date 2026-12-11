@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 from gildeskkit.core import cairodock as cd
+from gildeskkit.core import filepicker as fp
 from gildeskkit.core import paths
 from gildeskkit.core.backend import Key
 from gildeskkit.core.feature import Context, Feature
@@ -63,7 +64,8 @@ def take_snapshot(ctx: Context, label: str = "manual") -> Path:
     if ctx.backend.dconf_available():
         for d in SNAPSHOT_DIRS:
             data["dconf"][d] = ctx.backend.dconf_dump(d)
-    for f in (cd.autostart_file(), cd.conf_path()):
+    for f in (cd.autostart_file(), cd.conf_path(),
+              fp.portal_conf_path(), fp.kdeglobals_path(), fp.portal_kderc_path()):
         data["files"][str(f)] = f.read_text(errors="ignore") if f.exists() else None
     out_dir = paths.snapshots_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -102,6 +104,9 @@ def restore_snapshot(ctx: Context, snapshot: Path) -> None:
     ctx.state.save()
     if cd.autostart_enabled():
         cd.start()
+    portal_files = {str(fp.portal_conf_path()), str(fp.kdeglobals_path()), str(fp.portal_kderc_path())}
+    if portal_files & set(data.get("files", {})):
+        fp.restart_portals(include_main=True)
 
 
 # ---------------- padrão de fábrica ----------------

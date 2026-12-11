@@ -8,6 +8,7 @@
 #    --sem-temas       não baixa WhiteSur (tema/ícones) nem o cursor McMojave
 #    --sem-dock        não instala o Cairo-Dock
 #    --sem-capturas    não instala gnome-screenshot e Flameshot
+#    --sem-miniaturas  não instala o portal KDE para miniaturas na janela de abrir arquivos
 #    --claro           usa o tema claro (WhiteSur-Light) em vez do escuro
 #    --aplicar         aplica o visual completo no fim, sem perguntar
 #    --nao-aplicar     só instala; você liga as funções pelo app depois
@@ -26,6 +27,7 @@ APP_ID="io.github.gillemosai.GilDeskKit"
 WITH_THEMES=1
 WITH_DOCK=1
 WITH_CAPTURE=1
+WITH_FILEPICKER=1
 APPLY=""
 ASSUME_YES=0
 VARIANT="Dark"
@@ -52,6 +54,7 @@ while [ $# -gt 0 ]; do
         --sem-temas) WITH_THEMES=0 ;;
         --sem-dock) WITH_DOCK=0 ;;
         --sem-capturas) WITH_CAPTURE=0 ;;
+        --sem-miniaturas) WITH_FILEPICKER=0 ;;
         --claro) VARIANT="Light" ;;
         --aplicar) APPLY=1 ;;
         --nao-aplicar) APPLY=0 ;;
@@ -87,31 +90,35 @@ elif command -v zypper >/dev/null; then PM=zypper
 else PM=""; warn "Gerenciador de pacotes não reconhecido: instale as dependências manualmente (README)."; fi
 
 # ---------- pacotes por distribuição ----------
-BASE=(); THEME=(); DOCK=(); CAPTURE=(); EXT=()
+BASE=(); THEME=(); DOCK=(); CAPTURE=(); FILEPICKER=(); EXT=()
 case "$PM" in
     apt)
         BASE=(python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 dconf-cli git)
         THEME=(sassc libglib2.0-dev-bin libxml2-utils)
         DOCK=(cairo-dock cairo-dock-plug-ins wmctrl x11-utils)
         CAPTURE=(gnome-screenshot flameshot)
+        FILEPICKER=(xdg-desktop-portal-kde kio-extras ffmpegthumbs qt5-image-formats-plugins)
         EXT=(gnome-shell-extensions) ;;
     dnf)
         BASE=(python3-gobject gtk4 libadwaita dconf git)
         THEME=(sassc glib2-devel libxml2)
         DOCK=(cairo-dock cairo-dock-plug-ins wmctrl xprop xwininfo)
         CAPTURE=(gnome-screenshot flameshot)
+        FILEPICKER=(xdg-desktop-portal-kde kio-extras ffmpegthumbs qt6-qtimageformats)
         EXT=(gnome-shell-extension-user-theme) ;;
     pacman)
         BASE=(python-gobject gtk4 libadwaita dconf git)
         THEME=(sassc glib2 libxml2)
         DOCK=(wmctrl xorg-xprop xorg-xwininfo)  # o Cairo-Dock fica no AUR
         CAPTURE=(gnome-screenshot flameshot)
+        FILEPICKER=(xdg-desktop-portal-kde kio-extras ffmpegthumbs qt6-imageformats)
         EXT=(gnome-shell-extensions) ;;
     zypper)
         BASE=(python3-gobject typelib-1_0-Gtk-4_0 typelib-1_0-Adw-1 dconf git)
         THEME=(sassc glib2-tools libxml2-tools)
         DOCK=(cairo-dock wmctrl xprop xwininfo)
         CAPTURE=(gnome-screenshot flameshot)
+        FILEPICKER=(xdg-desktop-portal-kde kio-extras ffmpegthumbs qt6-imageformats)
         EXT=(gnome-shell-extension-user-theme) ;;
 esac
 
@@ -136,6 +143,7 @@ PKGS=("${BASE[@]}")
 [ "$WITH_THEMES" = 1 ] && PKGS+=("${THEME[@]}" "${EXT[@]}")
 [ "$WITH_DOCK" = 1 ] && PKGS+=("${DOCK[@]}")
 [ "$WITH_CAPTURE" = 1 ] && PKGS+=("${CAPTURE[@]}")
+[ "$WITH_FILEPICKER" = 1 ] && PKGS+=("${FILEPICKER[@]}")
 
 info "Instalando dependências (${PKGS[*]:-nenhuma})"
 if [ "$PM" = apt ]; then sudo apt-get update -qq || warn "apt update falhou; seguindo assim mesmo"; fi

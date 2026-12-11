@@ -22,11 +22,14 @@ def ctx(tmp_path, monkeypatch):
     from gildeskkit.core.store import Config, State
 
     fake_dconf: dict[str, str] = {}
+    fake_dumps: dict[str, str] = {}
     b = Backend()
     b.dconf_available = lambda: True
     b.dconf_read = lambda p: fake_dconf.get(p)
     b.dconf_write = lambda p, v: fake_dconf.__setitem__(p, v)
     b.dconf_reset = lambda p: fake_dconf.pop(p, None)
+    b.dconf_dump = lambda d: fake_dumps.get(d, "")
+    b.dconf_load = lambda d, content: fake_dumps.__setitem__(d, content)
     b.fake_dconf = fake_dconf
     c = Context(backend=b, state=State(tmp_path / "state.json"), config=Config(tmp_path / "cfg.json"))
     yield c

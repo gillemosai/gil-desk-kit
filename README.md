@@ -47,7 +47,7 @@ O **Gil Desk Kit** junta tudo isso num app com **interruptores**. Cada função 
 | **Capturas** | 3 tipos, 3 atalhos | Veja [Capturas de tela](#-capturas-de-tela) |
 | **Janelas** | Janelas no centro, Alt+Tab por janela, sem canto ativo, relógio com dia da semana, % da bateria | Ajustes de um clique |
 | **Organizador de janelas** | **Zonas de encaixe** (estilo FancyZones do Windows e o tiling do Pop!_OS) | Divide a tela em zonas e encaixa as janelas. Segure **Ctrl** e arraste a janela: as zonas aparecem, solte numa delas. **Super + setas** move de zona em zona. Layouts prontos (Metades, Colunas, Linhas, Grade, Quatro cantos, Grade com prioridade, Foco), layouts seus salvos com nome e **um conjunto de zonas por monitor**. Usa a extensão Tiling Shell que já vem no Zorin, sem baixar nada. Veja [Organizador de janelas](#-organizador-de-janelas) |
-| **Produtividade** | Não perturbe, Luz noturna, Sem animações, Toque para clicar | Ajustes de um clique |
+| **Produtividade** | Não perturbe, Luz noturna, Sem animações, Toque para clicar, **Miniaturas ao abrir arquivos no navegador** (com barra de tamanho) | Ajustes de um clique. As miniaturas usam o seletor KDE (`xdg-desktop-portal-kde`) com prévia em grade ligada, para imagens e vídeos aparecerem na janela de upload sem precisar abrir o Arquivos antes |
 | **Gravação** | Cursor grande, **Tamanho do cursor (barra deslizante)**, Destacar ponteiro com Ctrl, Texto maior | Ideal para quem grava tutoriais. Na barra você arrasta como no volume e o ponteiro muda na hora, de 16 a 128 px, com botão para voltar ao padrão |
 
 **Perfis rápidos:** *Visual estilo Mac completo* (liga tudo de aparência, dock com Super+Shift+D e capturas) e *Modo gravação de tutorial* (cursor grande + ponteiro destacado + sem notificações), com um botão para encerrar o modo gravação.
@@ -75,9 +75,12 @@ Em **vários monitores** cada tela tem as suas zonas; o layout escolhido vale pa
 
 | Atalho | O que acontece | Ferramenta |
 |---|---|---|
-| **Print** | Barra do GNOME com área, janela ou tela inteira. Salva sozinha em *Imagens/Capturas de tela* e copia | Nativa do GNOME |
+| **Print** *(padrão GNOME)* | Barra do GNOME com área, janela ou tela inteira. Salva sozinha em *Imagens/Capturas de tela* e copia | Nativa do GNOME |
+| **Print** *(estilo Windows 11)* | Aperta **Print Screen** e já recorta, **desenha setas, lápis, escreve, marca, borra** e copia/salva (`capture-print-annotate`) | Flameshot |
 | **Ctrl+Shift+Print** | Janela clássica (área, janela ou tela) e depois **Salvar como**, para escolher pasta e nome | gnome-screenshot |
 | **Super+Shift+S** | Igual à Ferramenta de Captura do Windows: seleciona e já **desenha setas, escreve, numera passos, marca e borra** antes de copiar ou salvar | Flameshot |
+
+> Os dois modos do **Print** se alternam automaticamente: ao ligar o **Print: estilo Windows 11**, o kit libera o Print nativo do GNOME e devolve tudo ao original quando você desligar.
 
 Se outro programa tinha "roubado" a tecla Print (acontece!), o kit tira a tecla dele, guarda e devolve quando você desligar a função. Os seus atalhos personalizados nunca são apagados.
 
@@ -118,7 +121,7 @@ O instalador:
 4. Instala o app **Gil Desk Kit** no menu de aplicativos.
 5. Pergunta se você quer aplicar o visual completo agora.
 
-Opções úteis: `--claro` (tema claro), `--sem-dock`, `--sem-temas`, `--sem-capturas`, `--nao-aplicar`, `-y`. Veja todas com `./install.sh --ajuda`.
+Opções úteis: `--claro` (tema claro), `--sem-dock`, `--sem-temas`, `--sem-capturas`, `--sem-miniaturas`, `--nao-aplicar`, `-y`. Veja todas com `./install.sh --ajuda`.
 
 > 💡 **Use a sessão X11 (Xorg).** O Cairo-Dock e o Flameshot funcionam muito melhor nela. Na tela de login, clique na engrenagem e escolha a opção com "Xorg". O Zorin OS já costuma usar X11.
 
@@ -132,6 +135,8 @@ gil-desk-kit on buttons-left dock-3d  # liga funções
 gil-desk-kit off dock-3d              # desliga
 gil-desk-kit profile visual-mac       # aplica um perfil
 gil-desk-kit set cursor-size 48       # tamanho do ponteiro (16 a 128)
+gil-desk-kit on filepicker-thumbnails # miniaturas ao abrir arquivos no navegador
+gil-desk-kit set filepicker-thumbnail-size 128  # tamanho das miniaturas (64 a 256)
 gil-desk-kit on window-zones          # organizador de janelas (zonas)
 gil-desk-kit zones list               # layouts (o * é o ativo)
 gil-desk-kit zones use Colunas        # escolhe o layout
@@ -216,7 +221,7 @@ Gostou de personalizar o Linux? Conheça também os **[temas de cursor do gillem
 
 ## 🌎 English
 
-**Gil Desk Kit** gives GNOME-based Linux (Zorin OS, Ubuntu, Fedora, Debian) a macOS-like look (WhiteSur theme, McMojave cursor, left-side window buttons and a 3D Cairo-Dock that windows don't cover) a **Super+Shift+D** toggle between a fixed dock and full-screen windows that re-fits open windows on one or more monitors, a **window zone organizer** (FancyZones-style: hold Ctrl and drag a window onto a zone, Super+arrows to move between zones, ready-made and custom layouts, one layout set per monitor, powered by the Tiling Shell extension that ships with Zorin OS), plus three screenshot shortcuts: **Print** (native GNOME), **Ctrl+Shift+Print** (save-as dialog) and **Super+Shift+S** (annotate like the Windows Snipping Tool, via Flameshot). Every feature is a reversible toggle in a GTK4/libadwaita app, with three restore levels: turn everything off, restore the install snapshot, or reset to the distro's factory defaults. Install with `./install.sh`. New features are small Python classes; see [docs/CRIAR-FUNCAO.md](docs/CRIAR-FUNCAO.md).
+**Gil Desk Kit** gives GNOME-based Linux (Zorin OS, Ubuntu, Fedora, Debian) a macOS-like look (WhiteSur theme, McMojave cursor, left-side window buttons and a 3D Cairo-Dock that windows don't cover) a **Super+Shift+D** toggle between a fixed dock and full-screen windows that re-fits open windows on one or more monitors, a **window zone organizer** (FancyZones-style: hold Ctrl and drag a window onto a zone, Super+arrows to move between zones, ready-made and custom layouts, one layout set per monitor, powered by the Tiling Shell extension that ships with Zorin OS), plus **browser file-picker thumbnails** (routes `FileChooser` to `xdg-desktop-portal-kde` with inline grid previews and adjustable thumbnail size so images and videos preview on demand without opening Files first), plus three screenshot shortcuts: **Print** (native GNOME), **Ctrl+Shift+Print** (save-as dialog) and **Super+Shift+S** (annotate like the Windows Snipping Tool, via Flameshot). Every feature is a reversible toggle in a GTK4/libadwaita app, with three restore levels: turn everything off, restore the install snapshot, or reset to the distro's factory defaults. Install with `./install.sh`. New features are small Python classes; see [docs/CRIAR-FUNCAO.md](docs/CRIAR-FUNCAO.md).
 
 ---
 

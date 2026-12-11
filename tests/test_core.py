@@ -13,8 +13,8 @@ def test_registry_loads_all_and_ids_unique(ctx):
     fs = load_features(ctx)
     ids = [f.id for f in fs]
     assert len(ids) == len(set(ids))
-    assert {"buttons-left", "dock-3d", "capture-native", "capture-saveas",
-            "capture-annotate", "big-cursor"} <= set(ids)
+    assert {"buttons-left", "dock-3d", "capture-native", "capture-print-annotate",
+            "capture-saveas", "capture-annotate", "big-cursor"} <= set(ids)
 
 
 def test_profiles_reference_existing_features(ctx):
@@ -84,6 +84,55 @@ def test_custom_shortcut_add_remove(ctx, monkeypatch):
     assert kb.command == "gnome-screenshot -i" and kb.binding == "<Control><Shift>Print"
     f.disable()
     assert ctx.keys.get("capture-saveas") is None
+
+
+def test_capture_print_annotate_frees_gnome_shell_and_restores(ctx, monkeypatch):
+    import gildeskkit.core.feature as feat_mod
+    monkeypatch.setattr(feat_mod, "has_command", lambda c: True)
+    shell_key = Key("org.gnome.shell.keybindings", "show-screenshot-ui")
+    ctx.backend.set(shell_key, "['Print']")
+
+    table = feats(ctx)
+    native = table["capture-native"]
+    win11 = table["capture-print-annotate"]
+    super_s = table["capture-annotate"]
+
+    assert native.is_enabled()
+    assert not win11.is_enabled()
+
+    # Ligar Print estilo Windows 11 libera o Print do GNOME e coexiste com Super+Shift+S
+    super_s.enable()
+    win11.enable()
+    assert win11.is_enabled()
+    assert not native.is_enabled()
+    assert super_s.is_enabled()
+    assert ctx.backend.get_strv("org.gnome.shell.keybindings", "show-screenshot-ui") == []
+    kb = ctx.keys.get("capture-print-annotate")
+    assert kb and kb.command == "flameshot gui" and kb.binding == "Print"
+
+    # Desligar devolve o Print ao GNOME e remove o atalho do kit
+    win11.disable()
+    assert not win11.is_enabled()
+    assert ctx.keys.get("capture-print-annotate") is None
+    assert native.is_enabled()
+    assert super_s.is_enabled()
+
+
+def test_capture_native_disables_print_annotate_cleanly(ctx, monkeypatch):
+    import gildeskkit.core.feature as feat_mod
+    monkeypatch.setattr(feat_mod, "has_command", lambda c: True)
+    table = feats(ctx)
+    native = table["capture-native"]
+    win11 = table["capture-print-annotate"]
+
+    win11.enable()
+    assert win11.is_enabled()
+    assert not native.is_enabled()
+
+    native.enable()
+    assert native.is_enabled()
+    assert not win11.is_enabled()
+    assert ctx.keys.get("capture-print-annotate") is None
 
 
 def test_keybinding_normalize():

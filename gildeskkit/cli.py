@@ -245,6 +245,7 @@ def cmd_factory(args) -> int:
 
 
 def cmd_doctor(_args) -> int:
+    from gildeskkit.core import filepicker as fp
     from gildeskkit.core import system
 
     d = system.distro()
@@ -255,6 +256,9 @@ def cmd_doctor(_args) -> int:
     print(f"Gerenciador  : {system.package_manager() or '?'}")
     for cmd in ("dconf", "cairo-dock", "gnome-screenshot", "flameshot", "wmctrl", "xprop", "git"):
         print(f"  {cmd:<17}: {'ok' if system.has_command(cmd) else 'não instalado'}")
+    portal_ok = fp.kde_portal_installed() and fp.kio_thumbnailer_installed()
+    print(f"  {'portal-kde':<17}: {'ok' if portal_ok else 'não instalado'}")
+    print(f"  {'miniaturas-webp':<17}: {'ok' if fp.webp_plugin_installed() else 'opcional (não instalado)'}")
     return 0
 
 
