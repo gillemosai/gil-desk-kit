@@ -218,7 +218,7 @@ class CairoDockOff(Action):
         for cls in (DockToggleShortcut, DockReserveSpace, Dock3D):
             f = cls(self.ctx)
             try:
-                if f.is_enabled():
+                if f.availability()[0] and f.is_enabled():
                     f.disable()
                     done.append(f.title)
             except Exception:
